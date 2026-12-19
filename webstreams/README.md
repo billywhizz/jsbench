@@ -41,9 +41,9 @@ that also checks the byte count.
 
 ## Results so far
 
-Only one run so far, on a development VM that was in use at the time: [results/fire-x86_64/2026-12-19](../results/fire-x86_64/2026-12-19/)
-(`score.txt` has the tables, `README.md` the caveats). It's a smoke test of the method, not a finding, but it does
-show the shape:
+No published runs yet. The notes below come from development runs (a VM that was in use at the time, and a short
+Docker run on a laptop), which aren't committed: treat them as the shape to test on a quiet machine, not as findings.
+Results will go in `results/` with their environment records.
 
 - **JavaScript beats native wherever the user's callbacks are on the per-chunk path.** On pipeTo and for await, Node's
   JavaScript on bun's own engine (`bun26`) is ~1.7x bun's native implementation, and on V8 (`node26`) ~2.2x. This

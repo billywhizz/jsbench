@@ -71,6 +71,6 @@ Before a run that's meant to be published, see the quiet-machine checklist in [M
 
 ## Status
 
-Early. The first results come from a development VM that was in use at the time (`results/fire-x86_64/`), so treat
-them as a smoke test of the method, not as findings. The Docker image hasn't been built yet. Next: a quiet Linux host,
-macOS (arm64), WSL2, and rented bare metal (x86 and arm64).
+Early. The Docker image builds and runs (Linux, x86-64). The runs so far were development runs (a busy VM, a short
+laptop run) and aren't published; the write-ups treat their numbers as provisional. Next: a quiet Linux host, macOS
+(arm64), WSL2, and rented bare metal (x86 and arm64).

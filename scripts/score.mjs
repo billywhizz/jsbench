@@ -3,7 +3,7 @@
 //   1. peak throughput: each configuration's best pass (--median: the median pass), plus RSS (lower is better: 100 =
 //      least memory; per configuration the lowest pass of each scenario, then the median over the group of rows)
 //   2. peak throughput per CPU core: each pass's rate / ((usr + sys) / 100), best pass. CPU is measured over all
-//      timed rounds of a scenario at 10 ms resolution, so fast scenarios are approximate (about ±5%).
+//      timed rounds of a scenario (getrusage, common/measure.js; logs from lo's old lib/bench.js used 10 ms ticks).
 //   3. consistency: each configuration's lowest score in tables 1 and 2, and where
 //
 //   node scripts/score.mjs [run.log] [--median]      (default: the newest results/*/*/run.log)
@@ -169,7 +169,7 @@ for (const [label, scs] of RSS_GROUPS) {
 
 emit()
 title(`Web Streams: peak throughput per CPU core, % of the most efficient in each scenario`,
-  `best of ${passes} passes; rate / (usr + sys) in cores; CPU at 10 ms resolution, about ±5% on fast rows`)
+  `best of ${passes} passes; rate / (usr + sys) in cores; CPU from getrusage over the timed rounds`)
 header()
 score_table('per_core', r => r.cores > 0 ? r.rate / r.cores : null)
 
