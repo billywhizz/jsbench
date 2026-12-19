@@ -52,8 +52,10 @@ RUN ARCH=$( [ "$TARGETARCH" = arm64 ] && echo arm64 || echo x64 ) && make ARCH=$
 COPY . /jsbench
 COPY --from=bun-malloc /jsbench/bin/libbun_malloc.a /jsbench/bin/libbun_malloc.a
 WORKDIR /jsbench
-# webstreams: mimalloc linked in; webstreams-bm: bun_malloc linked in
-ARG RUNTIMES="webstreams webstreams-bm"
+# webstreams: mimalloc linked in; webstreams-bm: bun_malloc linked in; webstreams-qm: the tee microtask experiment
+# (experiments/tee-microtask: the bundle with one line changed, run with --entrypoint experiments/tee-microtask/run.sh)
+ARG RUNTIMES="webstreams webstreams-bm webstreams-qm"
+RUN sh experiments/tee-microtask/patch.sh
 RUN LO_HOME=/lo LO_MIMALLOC_PATH=/mimalloc/mimalloc.o scripts/build-runtime.sh $RUNTIMES && rm bin/libbun_malloc.a
 
 # ---- bun AOT executables ----
