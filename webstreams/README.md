@@ -46,30 +46,53 @@ allocator), but it isolates the runtime and engine. bun 1.5 has no mimalloc: its
 Rust (`src/malloc` in oven-sh/bun), which `allocators/bun_malloc/` builds as a C library from bun's unchanged
 sources.
 
-## Results so far
+## Results
 
-No published runs yet. The notes below come from development runs (a VM that was in use at the time, and a short
-Docker run on a laptop), which aren't committed: treat them as the shape to test on a quiet machine, not as findings.
-Results will go in `results/` with their environment records.
+The first quiet-machine runs, from 2026-12-19, are on an x86-64 laptop (Intel i5-8250U, 200,000 chunks) and an Apple
+M3 Max (arm64, Docker in a colima VM, 500,000 chunks). Both ran in Docker with 2 CPUs, 3 interleaved passes. Raw
+logs, environment records, generated tables, the noise per row and every ratio quoted here are in
+[../results/README.md](../results/README.md). The predictions are in [PREDICTIONS.md](PREDICTIONS.md).
 
-- **JavaScript beats native wherever the user's callbacks are on the per-chunk path.** On pipeTo and for await, Node's
-  JavaScript on bun's own engine (`bun26`) is ~1.7x bun's native implementation, and on V8 (`node26`) ~2.2x. This
-  was prediction P1 ([PREDICTIONS.md](PREDICTIONS.md)). A profile of bun's native pipeTo showed why: ~40% promise and
-  microtask machinery in C++, ~17% crossings between C++ and JavaScript; a JavaScript implementation keeps the whole
-  chunk path, user callbacks included, in JIT-compiled code.
-- **Native wins where the engine can stay native.** bun's native read loop, tee and BYOB reads are ~1.6x Node's
-  JavaScript on the same engine; per CPU core, bun's native read loop is the most efficient of all configurations.
-- **The same JavaScript on V8 runs about the same on lo and node (1.0x) on the stream machinery,** and ~1.6x faster on
-  lo where every chunk allocates. The second is most likely the allocation path rather than lo's runtime layer
-  (prediction P2, not yet tested). An earlier, non-interleaved comparison suggested a general 1.05-1.4x lead for lo;
-  this run didn't support that.
-- **lo's shims cost node nothing:** node running the bundle matches node's own Web Streams (BYOB ~10% slower, not
-  yet explained).
-- **Memory goes the other way:** bun uses the least by far; lo uses ~3x bun's RSS on the allocating rows and node+mi
-  ~8x (V8 frees ArrayBuffer memory only after a GC, and mimalloc keeps freed pages). Throughput is the key metric here,
-  but the RSS rows stay in every table.
-- **bun AOT** is no faster than bun's JIT on the JavaScript loops, and faster on the byte streams and fresh buffers;
-  typed TypeScript makes no difference.
+- **JavaScript beats native wherever the user's callbacks are on the per-chunk path (P1 holds).** Here bun runs
+  Node's JavaScript (`bun26`) against its own native implementation, x86 / arm64:
+  - pipeTo HWM 1: 2.07x / 1.96x
+  - for await: 1.69x / 1.59x
+  - pipeThrough: 1.33x / 1.18x
+
+  A profile of bun's native pipeTo showed why. ~40% of it is promise and microtask machinery in C++, and ~17% is
+  crossings between C++ and JavaScript. A JavaScript implementation keeps the whole chunk path, user callbacks
+  included, in JIT-compiled code.
+- **Native wins where the engine can stay native.** bun's native code beats Node's JavaScript on the same engine:
+  read loop 1.2x / 1.1x, tee 1.3x / 1.4x, byte streams 1.8-2.3x, fresh buffers 1.1-1.3x. Per CPU core, bun's native
+  read loop is the most efficient of all configurations on both machines.
+- **The engine matters differently per architecture.** On x86, V8 runs Node's JavaScript faster than JavaScriptCore
+  on every row. On arm64, JavaScriptCore is faster on for await (1.32x), the read loop (1.25x) and tee (1.13x).
+  `bun26` has the fastest for await of all configurations on the Mac. On pipeTo, V8 leads on both machines.
+- **Same JavaScript on V8: lo and node are even on the stream machinery, and lo is 1.2-1.6x faster where every chunk
+  allocates.** That's the result on both machines, and also with both runtimes on the same allocator (bun's
+  `bun_malloc`). P2 predicted that the allocator explained the gap, and it was refuted: switching allocators moves
+  each runtime's throughput by under ~8%. What the runs do show is that node uses ~145-160% CPU on the allocating rows
+  against lo's ~105%, so per core the gap is ~2x. That points at garbage collection and ArrayBuffer handling on the
+  V8 side, which is prediction P3 and not yet tested. lo also leads for await by 1.1-1.2x, not yet explained.
+- **lo's shims cost node nothing:** node running the bundle is within 0.91-1.09x of node's own Web Streams on every
+  row. BYOB is 7-10% slower, not yet explained.
+- **Memory goes the other way:**
+  - bun uses the least: 40-46 MiB on the allocating rows (`bun-ts`).
+  - lo with mimalloc uses ~200-240 MiB there, about half that on `bun_malloc`. node+mi uses up to ~580 MiB.
+  - V8 frees ArrayBuffer memory only after a GC, and mimalloc keeps freed pages.
+
+  Throughput is the key metric here, but the RSS rows stay in every table.
+- **bun AOT matches bun's JIT on the stream machinery and beats it where chunks allocate:** 1.05-1.26x on x86,
+  1.22-1.80x on arm64. bun's JIT build spends 11-16% of its CPU in the kernel on the byte streams, against 1-6% for
+  AOT. That points at the executable's runtime setup rather than AOT code generation, but it isn't explained. Typed
+  TypeScript makes no difference.
+- **node on musl's malloc** (Alpine's default) reaches 8-15% of the best on the allocating rows, against ~70% with
+  mimalloc. It isn't representative of node on glibc.
+
+Caveats:
+- The x86 laptop ran on the `powersave` governor with turbo and SMT on.
+- The Mac's numbers come from a VM and vary more between passes: up to 13% for lo and 22% for bun native on some rows.
+- One run per machine so far.
 
 ## The bundle: Node's Web Streams outside Node
 
@@ -136,8 +159,12 @@ wrapping a resolver allocated per chunk in pipeTo. The benchmark doesn't reach t
 
 ## Open questions
 
-- P2: with the same mimalloc build in lo and node, does the allocating-rows gap close?
-- Why is bun running Node's JavaScript so slow on byte streams (BYOB 75-87k vs bun native 181-230k and V8 640-850k)?
-  Per-chunk `ArrayBuffer.prototype.transfer` on JSC is a guess.
-- Why is the bundle ~10% slower than node's own Web Streams on BYOB (the JavaScript `copyArrayBuffer`?)
-- for await is the one stream-machinery row where lo leads node on the same code (~1.1-1.25x): why?
+- P3: is node's extra ~half core on the allocating rows garbage collection, and does it explain lo's 1.2-1.6x lead
+  there? (`--trace-gc` and `--single-threaded-gc` on lo and node26; [PREDICTIONS.md](PREDICTIONS.md))
+- for await is the one stream-machinery row where lo leads node on the same code (1.1-1.2x): why?
+- Why is bun running Node's JavaScript so slow on byte streams? On BYOB it runs at 0.44-0.49x bun native and
+  0.13-0.15x node26. A guess: per-chunk `ArrayBuffer.prototype.transfer` on JSC.
+- Why is the bundle 7-10% slower than node's own Web Streams on BYOB? Maybe the JavaScript `copyArrayBuffer`.
+- Why does bun's AOT executable beat its JIT on the allocating rows, and why does the JIT build spend 11-16% of its
+  CPU in the kernel there?
+- Why does JavaScriptCore beat V8 on Node's JavaScript on arm64 (for await, read loop, tee) but not on x86?

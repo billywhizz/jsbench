@@ -81,6 +81,16 @@ Before a run that's meant to be published, see the quiet-machine checklist in [M
 
 ## Status
 
-Early. The Docker image builds and runs (Linux, x86-64). The runs so far were development runs (a busy VM, a short
-laptop run) and aren't published; the write-ups treat their numbers as provisional. Next: a quiet Linux host, macOS
-(arm64), WSL2, and rented bare metal (x86 and arm64).
+Early. The Docker image builds and runs on Linux x86-64 and on macOS arm64 (colima).
+
+The first quiet-machine Web Streams runs (2026-12-19, an x86-64 laptop and an Apple M3 Max) are in
+[results/](results/README.md). Their outcomes:
+- One prediction held: JavaScript beats native code on per-chunk callbacks, on both engines.
+- One was refuted: the allocator doesn't explain lo's lead over node on allocating workloads.
+- A new prediction, about GC, is waiting to be tested ([webstreams/PREDICTIONS.md](webstreams/PREDICTIONS.md)).
+
+Next:
+- that GC test
+- median and range across passes in the generated tables
+- a rerun on a tuned Linux host (performance governor, SMT off)
+- WSL2, and rented bare metal (x86 and arm64)

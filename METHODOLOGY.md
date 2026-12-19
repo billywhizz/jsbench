@@ -64,3 +64,6 @@ For runs meant for publication:
 - in Docker: `--privileged` (or `--cap-add=SYS_NICE --security-opt seccomp=unconfined`), so the processes run at
   raised priority without a seccomp filter; check `nice` and `seccomp` in `env.txt`
 - at least 3 interleaved passes; check `env.txt` afterwards
+- on macOS, Docker runs in a Linux VM, which can't see the host's frequency or power state. The first M3 Max run
+  varied up to 13-22% between passes on some rows, against mostly under 8% on a Linux host. Use more passes there
+  (5 or more), and treat small differences as unresolved
