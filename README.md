@@ -1,0 +1,71 @@
+# jsbench
+
+Reproducible benchmarks of JavaScript runtime and engine overhead: lo, node and bun running the same scenarios, with
+write-ups that say what each result supports and what it doesn't.
+
+This is not a competition. The benchmarks are experiments that test claims about how JavaScript runtimes should be
+built, including the author's own, embedded in the design of [lo](https://github.com/just-js/lo):
+
+- **Exposing low-level primitives and moving the event loop into JavaScript pays off**, especially with a JIT as
+  capable as V8: the hot path can stay in compiled JavaScript instead of crossing into native code and back.
+- **JIT compilation and garbage collection are worth their costs** because they adapt to the workload at run time,
+  which statically compiled code can't do, or can only approximate.
+
+Each write-up reports where the data supports these claims, where it pushes back (memory, warm-up, fragile fast
+paths), and what hasn't been measured yet. Every result comes with the machine it ran on and a way to rerun it.
+
+## Benchmarks
+
+| benchmark | what it measures | write-up |
+|---|---|---|
+| Web Streams | `ReadableStream`/`WritableStream`/`TransformStream` per-chunk overhead: read loops, async iteration, pipeTo, pipeThrough, tee, byte streams, allocation-heavy sources. Node's JavaScript implementation (on V8 and on bun's engine) vs bun's native C++ one | [webstreams/README.md](webstreams/README.md) |
+
+More to come from the same work: node:stream in memory and over unix sockets, UDP ping-pong, allocators.
+
+## Running it
+
+With Docker (builds lo from source, plus node and bun; see [docker/Dockerfile](docker/Dockerfile)):
+
+```sh
+docker build -f docker/Dockerfile -t jsbench .
+docker run --rm --memory=4g --cpuset-cpus=2,3 -e HOST_NAME=$(hostname) -v "$PWD/results:/jsbench/results" \
+  jsbench 100000 5 3
+```
+
+Without Docker, with node and bun installed, and a lo checkout to build the lo runtime from:
+
+```sh
+# the lo runtime (bin/lo-webstreams)
+LO_HOME=/path/to/lo LO_MIMALLOC_PATH=/path/to/mimalloc.o scripts/build-runtime.sh webstreams
+# the bun AOT executables (bun-aot, bun-ts): bun compile = bun build --compile --aot, experimental, ~80 MB each
+bun compile --outfile=bin/bench-bun-aot webstreams/bench.mjs
+bun compile --outfile=bin/bench-bun-aot-ts webstreams/bench.ts
+# run everything
+MIMALLOC_SO=/path/to/libmimalloc.so scripts/run.sh 100000 5 3
+```
+
+`scripts/run.sh` skips any configuration whose binary is missing, so the AOT builds are optional.
+
+`scripts/run.sh` runs every configuration interleaved (missing ones are skipped and noted), then writes
+`results/<host>-<arch>/<date>-<time>/` with `env.txt` (machine, kernel, CPU tuning, versions), `run.log` and
+`score.txt`. `node scripts/score.mjs [run.log]` prints the tables again (default: the newest run).
+
+Before a run that's meant to be published, see the quiet-machine checklist in [METHODOLOGY.md](METHODOLOGY.md).
+
+## Layout
+
+| path | what |
+|---|---|
+| `common/measure.js` | CPU (getrusage, µs) and RSS around a timed section, the same way on lo, node and bun |
+| `bin/` | built binaries (gitignored): lo runtimes, bun AOT executables |
+| `webstreams/` | scenarios, node/bun driver, the bundle of Node 26's Web Streams that lo runs, its bundler and shims, tests, write-up |
+| `runtimes/` | lo runtime configs and entries (`<name>.config.js`, `<name>.js`): a custom runtime is one more pair here |
+| `scripts/` | `run.sh`, `score.mjs`, `env.sh`, `build-runtime.sh`, `limit.sh` (cgroup memory limit outside containers) |
+| `docker/` | the multi-stage image |
+| `results/` | committed runs: raw logs, environment records, scores |
+
+## Status
+
+Early. The first results come from a development VM that was in use at the time (`results/fire-x86_64/`), so treat
+them as a smoke test of the method, not as findings. The Docker image hasn't been built yet. Next: a quiet Linux host,
+macOS (arm64), WSL2, and rented bare metal (x86 and arm64).

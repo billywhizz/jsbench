@@ -1,0 +1,8 @@
+.git
+results
+bin
+lib
+compile_commands.json
+.build-tools
+node
+bench-bun-aot*

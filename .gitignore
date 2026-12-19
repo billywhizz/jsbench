@@ -1,0 +1,9 @@
+# built binaries: lo runtimes (scripts/build-runtime.sh) and bun AOT executables
+/bin/
+bench-bun-aot*
+# lo's build copies each binding's sources and objects here, and writes compile_commands.json
+/lib/
+/compile_commands.json
+# local build helpers and Node checkouts for the bundler
+/.build-tools/
+/node/
