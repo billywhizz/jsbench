@@ -28,8 +28,10 @@ function newest_log () {
 const log = args.find(a => !a.startsWith('--')) || newest_log()
 
 // [name in the log, column label]
-const CFGS = [
-  ['lo', 'lo'], ['node', 'node'], ['node+mi', 'node+mi'], ['node+mi node26', 'node26'],
+// every configuration scripts/run.sh knows; the tables show only those present in the log
+let CFGS = [
+  ['lo', 'lo'], ['lo+bm', 'lo+bm'], ['node', 'node'], ['node+mi', 'node+mi'], ['node+bm', 'node+bm'],
+  ['node+mi node26', 'node26'], ['node+bm node26', 'n26+bm'],
   ['bun', 'bun'], ['bun-aot', 'bun-aot'], ['bun-ts', 'bun-ts'], ['bun node26', 'bun26']
 ]
 const SCEN = [
@@ -74,6 +76,10 @@ for (const line of readFileSync(log, 'utf8').split('\n')) {
 // everything after the summary is buffered, so the summary (computed from the same numbers) can print first
 const body = []
 const emit = (line = '') => body.push(line)
+// only the configurations that have results in this log
+const present = new Set(Object.values(runs).flatMap(r => Object.keys(r)))
+CFGS = CFGS.filter(([c]) => present.has(c))
+
 // no benchmark lines (every configuration failed or was skipped): say so, with the log's other lines, instead of
 // printing empty tables
 if (!Object.keys(runs).length) {
@@ -92,7 +98,7 @@ const TITLE = '\x1b[1;36m'
 const RULE = '\x1b[36m'
 // the winner's name in the best column, by runtime family (clear of the score colours)
 const FAMILY = { lo: '\x1b[1;95m', node: '\x1b[1;94m', bun: '\x1b[1;38;5;214m' }
-const family_colour = label => label === 'lo' ? FAMILY.lo : label.startsWith('bun') ? FAMILY.bun : FAMILY.node
+const family_colour = label => label.startsWith('lo') ? FAMILY.lo : label.startsWith('bun') ? FAMILY.bun : FAMILY.node
 function colour (score, is_best) {
   if (is_best) return '\x1b[1;92m'
   if (score >= 90) return '\x1b[32m'
@@ -154,7 +160,8 @@ function score_table (key, value_of) {
 }
 
 const pick = median_mode ? 'median' : 'best'
-const legend = 'node: musl malloc · +mi: mimalloc preloaded · node26, bun26: node+mi, bun on lo\'s Node 26 bundle'
+const legend = 'node: musl malloc · +mi: mimalloc preloaded · +bm: bun\'s allocator (bun_malloc), linked or preloaded\n' +
+  'node26, n26+bm, bun26: node+mi, node+bm and bun running lo\'s bundle of Node 26\'s Web Streams'
 
 title(`Web Streams: peak throughput, % of the fastest in each scenario`,
   `${pick} of ${passes} passes; chunks/s (64 KiB chunks) or MiB/s; RSS rows: lower is better, 100 = least memory`)
@@ -193,14 +200,14 @@ for (const [c, label] of CFGS) {
 }
 
 emit()
-emit(`${DIM}${legend}${RESET}`)
+for (const line of legend.split('\n')) emit(`${DIM}${line}${RESET}`)
 emit(`best column: ${FAMILY.lo}lo${RESET}  ${FAMILY.node}node${RESET}  ${FAMILY.bun}bun${RESET}`)
 emit(`\x1b[1;92mbest${RESET}  \x1b[32m90-99${RESET}  \x1b[33m50-89${RESET}  \x1b[91m<50${RESET}`)
 
 // ---- description and summary, printed first ----
 const W = WIDTH
 const idx = name => CFGS.findIndex(c => c[0] === name)
-const lbl = name => { const l = CFGS[idx(name)][1]; return `${family_colour(l)}${l}${RESET}` }
+const lbl = name => { const i = idx(name); const l = i >= 0 ? CFGS[i][1] : name; return `${family_colour(l)}${l}${RESET}` }
 const geo = a => Math.exp(a.reduce((x, y) => x + Math.log(y), 0) / a.length)
 const x = r => `${BOLD}${r.toFixed(r < 10 ? 1 : 0)}x${RESET}`
 const SHARED = SCEN.slice(0, 6).map(s => s[0])
@@ -263,7 +270,8 @@ const js_vs_native = ratios('throughput', 'bun node26', 'bun', ['pipeTo (writabl
 const v8_vs_native = ratios('throughput', 'node+mi node26', 'bun', ['pipeTo (writable HWM 1)', 'pipeTo (writable HWM 16)', 'for await'])
 if (js_vs_native.length) {
   bullet(`JavaScript vs native on per-chunk callbacks (pipeTo, for await): Node's JS on bun's own engine is ` +
-    `${x(geo(js_vs_native))} bun's native code; on V8 (${lbl('node+mi node26')}) ${x(geo(v8_vs_native))}`)
+    `${x(geo(js_vs_native))} bun's native code` +
+    (v8_vs_native.length ? `; on V8 (${lbl('node+mi node26')}) ${x(geo(v8_vs_native))}` : ''))
 }
 const native_lead = ratios('throughput', 'bun', 'bun node26', ['read() loop', 'tee + drain both', 'bytes: BYOB reader'])
 if (native_lead.length) {
@@ -272,9 +280,16 @@ if (native_lead.length) {
 }
 const same_shared = ratios('throughput', 'lo', 'node+mi node26', SHARED)
 const same_alloc = ratios('throughput', 'lo', 'node+mi node26', ALLOC)
-if (same_shared.length) {
+if (same_shared.length && same_alloc.length) {
   bullet(`same JS on V8, ${lbl('lo')} vs ${lbl('node+mi node26')}: ${x(geo(same_shared))} on the stream machinery ` +
     `(shared rows), ${x(geo(same_alloc))} where every chunk allocates`)
+}
+const bm_trio = ['lo+bm', 'node+bm node26', 'bun node26'].every(c => idx(c) >= 0)
+if (bm_trio) {
+  const lo_n = ratios('throughput', 'lo+bm', 'node+bm node26', SHARED.concat(ALLOC))
+  const lo_b = ratios('throughput', 'lo+bm', 'bun node26', SHARED.concat(ALLOC))
+  bullet(`same JS and the same allocator (bun_malloc) on all three: ${lbl('lo+bm')} is ${x(geo(lo_n))} ` +
+    `${lbl('node+bm node26')} and ${x(geo(lo_b))} ${lbl('bun node26')} (all shared and allocating rows)`)
 }
 const weakest = CFGS.map(([c, l]) => [l, lowest.per_core[c] ? Math.min(...lowest.per_core[c].map(e => e.score)) : null])
   .filter(e => e[1] !== null).sort((p, q) => q[1] - p[1])
@@ -283,9 +298,10 @@ bullet(`weakest scenario per core (higher = more consistent): ` +
 const mem = rss_values['RSS: bytes, fresh']
 if (mem && mem.some(v => v !== null)) {
   const present = mem.filter(v => v !== null)
-  const lo_mem = mem[idx('lo')]
+  const others = ['lo', 'lo+bm', 'node+mi'].filter(c => idx(c) >= 0 && mem[idx(c)] !== null)
+    .map(c => `${lbl(c)} ${mem[idx(c)]} MiB`).join(', ')
   bullet(`least memory: ${lbl(CFGS[mem.indexOf(Math.min(...present))][0])} (${Math.min(...present)} MiB on the ` +
-    `allocating rows; ${lbl('lo')} ${lo_mem} MiB, ${lbl('node+mi')} ${mem[idx('node+mi')]} MiB)`)
+    `allocating rows${others ? `; ${others}` : ''})`)
 }
 console.log()
 for (const line of body) console.log(line)

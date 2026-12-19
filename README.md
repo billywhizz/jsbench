@@ -32,6 +32,10 @@ docker run --rm --privileged --memory=4g --cpuset-cpus=2,3 -e HOST_NAME=$(hostna
   -v "$PWD/results:/jsbench/results" jsbench 100000 5 3
 ```
 
+On macOS (Docker Desktop: a Linux VM, arm64 on Apple silicon), build natively (no `--platform linux/amd64`: that
+would run under emulation), give the VM at least 4 CPUs and more memory than `--memory` (Settings, Resources), and pass
+the chip, which the VM can't see: `-e HOST_CPU="$(sysctl -n machdep.cpu.brand_string)"`.
+
 `--privileged` lets the benchmark processes run at raised priority (`nice -n -20` needs `CAP_SYS_NICE`) and turns off
 Docker's seccomp filter, which checks every system call. The narrower equivalent is
 `--cap-add=SYS_NICE --security-opt seccomp=unconfined`. Without either, it still runs, at normal priority; `env.txt`
@@ -42,6 +46,9 @@ Without Docker, with node and bun installed, and a lo checkout to build the lo r
 ```sh
 # the lo runtime (bin/lo-webstreams)
 LO_HOME=/path/to/lo LO_MIMALLOC_PATH=/path/to/mimalloc.o scripts/build-runtime.sh webstreams
+# optional: bun's allocator as a C library (bin/libbun_malloc.{a,so}, needs rustup) and lo built on it (lo+bm)
+scripts/build-bun-malloc.sh
+LO_HOME=/path/to/lo scripts/build-runtime.sh webstreams-bm
 # the bun AOT executables (bun-aot, bun-ts): bun compile = bun build --compile --aot, experimental, ~80 MB each
 bun compile --outfile=bin/bench-bun-aot webstreams/bench.mjs
 bun compile --outfile=bin/bench-bun-aot-ts webstreams/bench.ts
@@ -62,7 +69,8 @@ Before a run that's meant to be published, see the quiet-machine checklist in [M
 | path | what |
 |---|---|
 | `common/measure.js` | CPU (getrusage, µs) and RSS around a timed section, the same way on lo, node and bun |
-| `bin/` | built binaries (gitignored): lo runtimes, bun AOT executables |
+| `bin/` | built binaries (gitignored): lo runtimes, bun AOT executables, bun's allocator as a C library |
+| `allocators/bun_malloc/` | a wrapper crate that builds bun 1.5's allocator (`bun_malloc`, Rust) as a C library, so lo and node can run on it (`scripts/build-bun-malloc.sh`) |
 | `webstreams/` | scenarios, node/bun driver, the bundle of Node 26's Web Streams that lo runs, its bundler and shims, tests, write-up |
 | `runtimes/` | lo runtime configs and entries (`<name>.config.js`, `<name>.js`): a custom runtime is one more pair here |
 | `scripts/` | `run.sh`, `score.mjs`, `env.sh`, `build-runtime.sh`, `limit.sh` (cgroup memory limit outside containers) |

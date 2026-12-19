@@ -38,6 +38,13 @@ that also checks the byte count.
 | `node26` | node+mi | Node 26's JavaScript, from `lib/webstreams.js` (a control: lo's shims vs node's internals) |
 | `bun`, `bun-aot`, `bun-ts` | bun 1.5, JIT / `--compile --aot` / AOT from typed TypeScript (`bench.ts`) | bun's native C++ |
 | `bun26` | bun | Node 26's JavaScript, from `lib/webstreams.js` |
+| `lo+bm`, `n26+bm` | lo and node with bun's allocator (`bun_malloc`) linked in / preloaded | Node 26's JavaScript, from `lib/webstreams.js` |
+
+With `bun26`, the `+bm` configurations run the same JavaScript on the same allocator on all three runtimes, which
+takes allocator differences out of the runtime comparison. It isn't a realistic setup (nobody ships node on bun's
+allocator), but it isolates the runtime and engine. bun 1.5 has no mimalloc: its allocator is `bun_malloc`, its own in
+Rust (`src/malloc` in oven-sh/bun), which `allocators/bun_malloc/` builds as a C library from bun's unchanged
+sources.
 
 ## Results so far
 

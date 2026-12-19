@@ -11,6 +11,9 @@
 #   bun             bun's native Web Streams (bun has its own allocator: bun_malloc, in Rust, since 1.5)
 #   bun-aot bun-ts  bun compile (bun build --compile --aot) of webstreams/bench.mjs / bench.ts
 #   node26 bun26    node+mi and bun running the bundle of Node 26's Web Streams that lo runs (WEBSTREAMS_IMPL=node)
+#   lo+bm node26+bm lo and node26 on bun's allocator, bun_malloc (scripts/build-bun-malloc.sh): with bun26, the same
+#                   JavaScript on the same allocator on all three runtimes (lo: bin/lo-webstreams-bm; node: preloaded)
+#   node+bm         node's own Web Streams on bun_malloc (not in the default CONFIGS)
 # Binaries: LO_BIN NODE BUN AOT AOT_TS; MIMALLOC_SO; CPUS (cores to pin to, default 0,1; empty = no pinning);
 # HOST_NAME names the results directory (default: hostname; in Docker pass the host's).
 # Outside a container, each process runs under a cgroup memory limit when one is available (scripts/limit.sh,
@@ -19,8 +22,10 @@ cd "$(dirname "$0")/.."
 CHUNKS=${1:-100000}
 ROUNDS=${2:-5}
 PASSES=${3:-3}
-CONFIGS=${CONFIGS:-"lo node node+mi bun bun-aot bun-ts node26 bun26"}
+CONFIGS=${CONFIGS:-"lo lo+bm node node+mi bun bun-aot bun-ts node26 node26+bm bun26"}
 LO_BIN=${LO_BIN:-bin/lo-webstreams}
+LO_BM_BIN=${LO_BM_BIN:-bin/lo-webstreams-bm}
+BUN_MALLOC_SO=${BUN_MALLOC_SO:-bin/libbun_malloc.so}
 NODE=${NODE:-node}
 BUN=${BUN:-bun}
 AOT=${AOT:-bin/bench-bun-aot}
@@ -31,7 +36,7 @@ B=webstreams/bench.mjs
 
 OUT=${OUT:-results/${HOST_NAME:-$(hostname)}-$(uname -m)/$(date +%Y-%m-%d-%H%M%S)}
 mkdir -p "$OUT"
-export CHUNKS ROUNDS PASSES CONFIGS LO_BIN NODE BUN AOT AOT_TS MIMALLOC_SO CPUS
+export CHUNKS ROUNDS PASSES CONFIGS LO_BIN LO_BM_BIN NODE BUN AOT AOT_TS MIMALLOC_SO BUN_MALLOC_SO CPUS
 
 # pinning and priority where available. Raising priority needs CAP_SYS_NICE, which a Docker container doesn't have by
 # default (--privileged or --cap-add=SYS_NICE), so test it instead of assuming root has it: a failing nice runs nothing
@@ -67,6 +72,12 @@ run_config () {
       limited $PIN env BENCH_LABEL=bun-ts "$AOT_TS" $CHUNKS $ROUNDS ;;
     node26) [ -n "$MIMALLOC_SO" ] && [ -f "$MIMALLOC_SO" ] || { skip node26 "MIMALLOC_SO not set or missing"; return; }
       limited $PIN env LD_PRELOAD="$MIMALLOC_SO" WEBSTREAMS_IMPL=node BENCH_LABEL="node+mi node26" "$NODE" --expose-gc $B $CHUNKS $ROUNDS ;;
+    lo+bm) have "$LO_BM_BIN" || { skip lo+bm "no $LO_BM_BIN (scripts/build-bun-malloc.sh; scripts/build-runtime.sh webstreams-bm)"; return; }
+      limited $PIN env BENCH_LABEL=lo+bm "$LO_BM_BIN" $CHUNKS $ROUNDS ;;
+    node+bm) [ -f "$BUN_MALLOC_SO" ] || { skip node+bm "no $BUN_MALLOC_SO (scripts/build-bun-malloc.sh)"; return; }
+      limited $PIN env LD_PRELOAD="$(cd "$(dirname "$BUN_MALLOC_SO")" && pwd)/$(basename "$BUN_MALLOC_SO")" BENCH_LABEL=node+bm "$NODE" --expose-gc $B $CHUNKS $ROUNDS ;;
+    node26+bm) [ -f "$BUN_MALLOC_SO" ] || { skip node26+bm "no $BUN_MALLOC_SO (scripts/build-bun-malloc.sh)"; return; }
+      limited $PIN env LD_PRELOAD="$(cd "$(dirname "$BUN_MALLOC_SO")" && pwd)/$(basename "$BUN_MALLOC_SO")" WEBSTREAMS_IMPL=node BENCH_LABEL="node+bm node26" "$NODE" --expose-gc $B $CHUNKS $ROUNDS ;;
     bun26) have "$BUN" || { skip bun26 "no $BUN"; return; }
       limited $PIN env WEBSTREAMS_IMPL=node "$BUN" $B $CHUNKS $ROUNDS ;;
     *) skip "$1" "unknown configuration" ;;

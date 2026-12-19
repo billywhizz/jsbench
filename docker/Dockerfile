@@ -8,8 +8,22 @@
 # --privileged: raised priority (nice -20 needs CAP_SYS_NICE) and no seccomp filter on system calls; the narrower
 # equivalent is --cap-add=SYS_NICE --security-opt seccomp=unconfined
 #
-# Build arguments: LO_REF (lo commit), MIMALLOC_REF (mimalloc tag), RUNTIMES (runtimes/<name>.config.js to build),
-# AOT=0 (skip the bun AOT executables). Stages: lo-build (lo + mimalloc + the runtimes), bun-aot, final (node:26-alpine).
+# Build arguments: LO_REF (lo commit), MIMALLOC_REF (mimalloc tag), BUN_REF and RUST_TOOLCHAIN (bun's allocator),
+# RUNTIMES (runtimes/<name>.config.js to build), AOT=0 (skip the bun AOT executables). Stages: bun-malloc (bun's
+# allocator as a C library), lo-build (lo + mimalloc + the runtimes), bun-aot, final (node:26-alpine).
+
+# ---- bun's allocator (bun_malloc) as a C library, for the +bm configurations ----
+FROM alpine:3.23 AS bun-malloc
+RUN apk add --no-cache git gcc musl-dev rustup
+# bun's pinned nightly at BUN_REF (its rust-toolchain.toml); bun_malloc needs nightly features
+ARG RUST_TOOLCHAIN=nightly-2026-11-14
+RUN rustup-init -y --profile minimal --default-toolchain "$RUST_TOOLCHAIN"
+ENV PATH=/root/.cargo/bin:$PATH
+ARG BUN_REF=086e1593d2c1cc6bea017bb3a8760fe3983dbea3
+WORKDIR /jsbench
+COPY allocators/ allocators/
+COPY scripts/build-bun-malloc.sh scripts/
+RUN BUN_REF=$BUN_REF RUST_TOOLCHAIN=$RUST_TOOLCHAIN scripts/build-bun-malloc.sh
 
 # ---- lo, mimalloc and the lo runtimes ----
 FROM alpine:3.23 AS lo-build
@@ -36,9 +50,11 @@ RUN git clone https://github.com/just-js/lo /lo && git -C /lo checkout "$LO_REF"
 WORKDIR /lo
 RUN ARCH=$( [ "$TARGETARCH" = arm64 ] && echo arm64 || echo x64 ) && make ARCH=$ARCH lo
 COPY . /jsbench
+COPY --from=bun-malloc /jsbench/bin/libbun_malloc.a /jsbench/bin/libbun_malloc.a
 WORKDIR /jsbench
-ARG RUNTIMES=webstreams
-RUN LO_HOME=/lo LO_MIMALLOC_PATH=/mimalloc/mimalloc.o scripts/build-runtime.sh $RUNTIMES
+# webstreams: mimalloc linked in; webstreams-bm: bun_malloc linked in
+ARG RUNTIMES="webstreams webstreams-bm"
+RUN LO_HOME=/lo LO_MIMALLOC_PATH=/mimalloc/mimalloc.o scripts/build-runtime.sh $RUNTIMES && rm bin/libbun_malloc.a
 
 # ---- bun AOT executables ----
 FROM oven/bun:1.5.0-alpine AS bun-aot
@@ -62,6 +78,7 @@ WORKDIR /jsbench
 COPY . .
 COPY --from=lo-build /jsbench/bin/ bin/
 COPY --from=bun-aot /out/ bin/
+COPY --from=bun-malloc /jsbench/bin/libbun_malloc.so bin/libbun_malloc.so
 # the mount point for results (excluded from the build context by .dockerignore; scripts/run.sh also creates it)
 RUN mkdir -p results
 # the cores come from docker run --cpuset-cpus, so no pinning inside (CPUS empty); node+mi preloads the same mimalloc

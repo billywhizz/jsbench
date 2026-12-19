@@ -16,7 +16,7 @@ Comparisons are built to isolate one cause:
 |---|---|
 | runtime layer, same JavaScript | lo, node and bun all running the same bundled implementation (e.g. Node 26's Web Streams) |
 | implementation, same runtime | bun's native Web Streams vs bun running Node's JavaScript ones |
-| allocator | node on musl's malloc, on the mimalloc build lo links, and on Alpine's hardened mimalloc |
+| allocator | node on musl's malloc, on the mimalloc build lo links, and on Alpine's hardened mimalloc; lo and node on bun's own allocator (`bun_malloc`), so all three runtimes share one |
 | compilation | bun's JIT vs `bun compile` (= `bun build --compile --aot`), typed TypeScript vs JavaScript |
 
 ## 3. Mechanism, not just numbers

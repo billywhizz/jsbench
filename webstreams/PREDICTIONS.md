@@ -22,4 +22,9 @@ Each prediction is written down before the run that tests it, and its result is 
   lo's event loop or microtask queue.
 - **Prediction:** with lo and node on the same mimalloc build (the Docker image's `node+mi`), the allocating rows'
   gap shrinks substantially; the stream-machinery rows stay about even.
-- **Status:** not yet run.
+- **Sharper test (added 2026-12-19, before any run of it):** `lo+bm` vs `n26+bm`, the same JavaScript on the same
+  allocator (bun's `bun_malloc`). If P2 is right, their allocating rows are within ~10% of each other, and so are
+  their stream-machinery rows. If lo still leads the allocating rows by ~1.3x or more, the allocator isn't the
+  explanation and the next suspects are V8's ArrayBuffer allocation path and the V8 versions (15.9 vs 14.6).
+- **Status:** a first 10,000-chunk Docker run (same mimalloc 2.2.7 for lo and node26) narrowed the allocating-rows
+  gap from ~1.6x to ~1.3x; the stream-machinery rows were ~1.1x. Too short to settle; the `+bm` run is the test.

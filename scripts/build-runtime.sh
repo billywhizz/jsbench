@@ -10,6 +10,9 @@ set -e
 cd "$(dirname "$0")/.."
 : "${LO_HOME:?set LO_HOME to a lo checkout where make lo has run}"
 export LO_HOME
+# the +bm runtimes link bun's allocator (scripts/build-bun-malloc.sh); lo links from LO_HOME, so the path is absolute
+LO_BUN_MALLOC_PATH=${LO_BUN_MALLOC_PATH:-$(pwd)/bin/libbun_malloc.a}
+export LO_BUN_MALLOC_PATH
 [ $# -gt 0 ] || { echo "usage: scripts/build-runtime.sh <name> ... (runtimes/<name>.config.js)" >&2; exit 1; }
 for name in "$@"; do
   echo "--- building runtimes/$name.config.js${LO_MIMALLOC_PATH:+ (mimalloc: $LO_MIMALLOC_PATH)}"
