@@ -1,0 +1,80 @@
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+Web Streams: runtime and engine overhead in lo, node and bun
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+The same standard-API scenarios (webstreams/scenarios.js, after bun's webstreams-throughput benchmark) on every runtime,
+64 KiB chunks: reads, async iteration, pipeTo / pipeThrough, tee, byte streams with default and BYOB readers. "Shared"
+rows enqueue one buffer over and over (stream machinery only); "fresh" rows allocate a new one per chunk. lo and node
+run Node 26's JavaScript implementation (lo: bundled as webstreams/lib/webstreams.js; node26/bun26: node and bun running
+that bundle); bun runs its native C++ one. Throughput is the key metric (runtime overhead); RSS is secondary.
+
+Summary (computed from this log)
+  • best (or tied) in each scenario, throughput: lo 5, node26 2, node+mi 2, bun 2, bun-aot 2, bun-ts 1, lo+bm 1
+  • best (or tied) per CPU core: lo 4, node+mi 3, bun 2, lo+bm 2, bun-aot 1, bun-ts 1
+  • JavaScript vs native on per-chunk callbacks (pipeTo, for await): Node's JS on bun's own engine is 1.8x bun's native
+    code; on V8 (node26) 2.1x
+  • where the engine can stay native (read loop, tee, BYOB) bun's native code is 1.5x Node's JS on the same engine
+  • same JS on V8, lo vs node26: 1.0x on the stream machinery (shared rows), 1.4x where every chunk allocates
+  • same JS and the same allocator (bun_malloc) on all three: lo+bm is 1.2x n26+bm and 1.4x bun26 (all shared and
+    allocating rows)
+  • weakest scenario per core (higher = more consistent): lo 89, lo+bm 86, n26+bm 45, node26 42, node+mi 41, bun-aot 38,
+    bun-ts 38, bun 28, bun26 12, node 8
+  • least memory: bun-ts (40.3 MiB on the allocating rows; lo 203.8 MiB, lo+bm 122.4 MiB, node+mi 421.5 MiB)
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+Web Streams: peak throughput, % of the fastest in each scenario
+best of 3 passes; chunks/s (64 KiB chunks) or MiB/s; RSS rows: lower is better, 100 = least memory
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+                         lo   lo+bm    node node+mi  node26  n26+bm     bun bun-aot  bun-ts   bun26   best
+read() loop             100      97      91      99      96      94      95      84      84      80   lo 3.87 M/s
+for await               100      99      84      90      90      87      50      42      43      85   lo 6.14 M/s
+pipeTo, HWM 1           100      99      97      99     100      99      37      37      37      77   node26 3.48 M/s
+pipeTo, HWM 16           95      93      93      99     100      96      48      47      47      77   node26 2.93 M/s
+pipeThrough              90      91      91     100      91      91      56      53      54      75   node+mi 1.57 M/s
+tee + drain both         90      90      91      99      91      88     100      96      96      76   bun 1.33 M/s
+bytes: default           98      98      15      66      65      68      79     100      98      45   bun-aot 233 k/s
+bytes: BYOB              90      90      90     100      93      88      31      37      36      14   node+mi 1.05 M/s
+Response 32M            n/a     n/a      42      45     n/a     n/a     100     100     100     n/a   bun-aot 1,981 MiB/s
+fresh: read()           100      99       9      71      74      77      89      93      93      70   lo 11,027 MiB/s
+fresh: pipeTo           100      99       9      70      73      74      75      82      81      67   lo 11,689 MiB/s
+fresh: pipeThrough       99     100       9      68      67      70      78      85      84      66   lo+bm 10,570 MiB/s
+RSS: shared rows         73      78      37      31      30      38      69      95     100      55   bun-ts 28.7 MiB
+RSS: bytes, fresh        20      33      25      10      18      19      74      88     100      63   bun-ts 40.3 MiB
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+Web Streams: peak throughput per CPU core, % of the most efficient in each scenario
+best of 3 passes; rate / (usr + sys) in cores; CPU from getrusage over the timed rounds
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+                         lo   lo+bm    node node+mi  node26  n26+bm     bun bun-aot  bun-ts   bun26   best
+read() loop              98      96      83      96      94      91     100      89      89      74   bun 3.63 M/s
+for await               100     100      81      90      90      88      57      48      49      91   lo+bm 5.45 M/s
+pipeTo, HWM 1            98     100      89      98      99      97      42      42      42      70   lo+bm 3.09 M/s
+pipeTo, HWM 16           95      94      92     100      99      98      54      53      53      87   node+mi 2.60 M/s
+pipeThrough              90      91      90     100      90      91      61      58      59      81   node+mi 1.44 M/s
+tee + drain both         89      89      90      98      90      86     100      96      96      73   bun 1.33 M/s
+bytes: default           93      93      12      41      42      45      74     100      97      40   bun-aot 233 k/s
+bytes: BYOB              89      86      87     100      91      87      28      38      38      12   node+mi 1000 k/s
+Response 32M            n/a     n/a      37      42     n/a     n/a      99      99     100     n/a   bun-ts 1,976 MiB/s
+fresh: read()           100      98       8      47      52      53      87      96      95      67   lo 10,706 MiB/s
+fresh: pipeTo           100      98       8      47      51      52      74      85      85      64   lo 11,239 MiB/s
+fresh: pipeThrough      100      99       8      46      48      50      77      88      86      63   lo 10,209 MiB/s
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+Web Streams: consistency, each configuration's weakest scenario
+the lowest score in each table above: higher means no scenario where the runtime falls behind
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+                 throughput               per core
+lo                       90 pipeThrough         89 tee + drain both   
+lo+bm                    90 tee + drain both    86 bytes: BYOB        
+node                      9 fresh: read()        8 fresh: read()      
+node+mi                  45 Response 32M        41 bytes: default     
+node26                   65 bytes: default      42 bytes: default     
+n26+bm                   68 bytes: default      45 bytes: default     
+bun                      31 bytes: BYOB         28 bytes: BYOB        
+bun-aot                  37 pipeTo, HWM 1       38 bytes: BYOB        
+bun-ts                   36 bytes: BYOB         38 bytes: BYOB        
+bun26                    14 bytes: BYOB         12 bytes: BYOB        
+
+node: musl malloc · +mi: mimalloc preloaded · +bm: bun's allocator (bun_malloc), linked or preloaded
+node26, n26+bm, bun26: node+mi, node+bm and bun running lo's bundle of Node 26's Web Streams
+best column: lo  node  bun
+best  90-99  50-89  <50
