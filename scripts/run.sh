@@ -32,12 +32,15 @@ B=webstreams/bench.mjs
 OUT=${OUT:-results/${HOST_NAME:-$(hostname)}-$(uname -m)/$(date +%Y-%m-%d-%H%M%S)}
 mkdir -p "$OUT"
 export CHUNKS ROUNDS PASSES CONFIGS LO_BIN NODE BUN AOT AOT_TS MIMALLOC_SO CPUS
-scripts/env.sh > "$OUT/env.txt" 2>&1
 
-# pinning and priority where available
+# pinning and priority where available. Raising priority needs CAP_SYS_NICE, which a Docker container doesn't have by
+# default (--privileged or --cap-add=SYS_NICE), so test it instead of assuming root has it: a failing nice runs nothing
 PIN=""
 if [ -n "$CPUS" ] && command -v taskset > /dev/null 2>&1; then PIN="taskset -c $CPUS"; fi
-if [ "$(id -u)" = 0 ]; then PIN="nice -n -20 $PIN"; fi
+NICE_STATE="not applied (no CAP_SYS_NICE)"
+if [ "$(nice -n -20 nice 2>/dev/null)" = "-20" ]; then PIN="nice -n -20 $PIN"; NICE_STATE="-20"; fi
+export NICE_STATE
+scripts/env.sh > "$OUT/env.txt" 2>&1
 # a cgroup memory limit per process outside containers (limit.sh defines `limited`; a no-op wrapper otherwise)
 if [ ! -f /.dockerenv ] && [ -w /sys/fs/cgroup/cgroup.subtree_control ]; then
   . scripts/limit.sh
@@ -71,7 +74,7 @@ run_config () {
 }
 
 {
-  echo "# scripts/run.sh $CHUNKS $ROUNDS $PASSES; configs: $CONFIGS; pinned: ${CPUS:-no}"
+  echo "# scripts/run.sh $CHUNKS $ROUNDS $PASSES; configs: $CONFIGS; pinned: ${CPUS:-no}; nice: $NICE_STATE"
   i=1
   while [ $i -le $PASSES ]; do
     echo "--- pass $i"

@@ -28,9 +28,14 @@ With Docker (builds lo from source, plus node and bun; see [docker/Dockerfile](d
 
 ```sh
 docker build -f docker/Dockerfile -t jsbench .
-docker run --rm --memory=4g --cpuset-cpus=2,3 -e HOST_NAME=$(hostname) -v "$PWD/results:/jsbench/results" \
-  jsbench 100000 5 3
+docker run --rm --privileged --memory=4g --cpuset-cpus=2,3 -e HOST_NAME=$(hostname) \
+  -v "$PWD/results:/jsbench/results" jsbench 100000 5 3
 ```
+
+`--privileged` lets the benchmark processes run at raised priority (`nice -n -20` needs `CAP_SYS_NICE`) and turns off
+Docker's seccomp filter, which checks every system call. The narrower equivalent is
+`--cap-add=SYS_NICE --security-opt seccomp=unconfined`. Without either, it still runs, at normal priority; `env.txt`
+records the priority and the seccomp state.
 
 Without Docker, with node and bun installed, and a lo checkout to build the lo runtime from:
 

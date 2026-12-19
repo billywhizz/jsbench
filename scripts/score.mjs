@@ -74,6 +74,15 @@ for (const line of readFileSync(log, 'utf8').split('\n')) {
 // everything after the summary is buffered, so the summary (computed from the same numbers) can print first
 const body = []
 const emit = (line = '') => body.push(line)
+// no benchmark lines (every configuration failed or was skipped): say so, with the log's other lines, instead of
+// printing empty tables
+if (!Object.keys(runs).length) {
+  const other = readFileSync(log, 'utf8').split('\n').filter(l => l && !l.startsWith('--- pass')).slice(0, 12)
+  console.error(`no benchmark results in ${log}; its first lines:`)
+  for (const l of other) console.error(`  ${l}`)
+  process.exit(1)
+}
+
 const median = a => { const s = [...a].sort((x, y) => x - y); return s[s.length >> 1] }
 
 const RESET = '\x1b[0m'
@@ -272,7 +281,7 @@ const weakest = CFGS.map(([c, l]) => [l, lowest.per_core[c] ? Math.min(...lowest
 bullet(`weakest scenario per core (higher = more consistent): ` +
   weakest.map(([l, sc]) => `${family_colour(l)}${l}${RESET} ${colour(sc, false)}${sc}${RESET}`).join(', '))
 const mem = rss_values['RSS: bytes, fresh']
-if (mem) {
+if (mem && mem.some(v => v !== null)) {
   const present = mem.filter(v => v !== null)
   const lo_mem = mem[idx('lo')]
   bullet(`least memory: ${lbl(CFGS[mem.indexOf(Math.min(...present))][0])} (${Math.min(...present)} MiB on the ` +

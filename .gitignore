@@ -8,3 +8,5 @@ bench-bun-aot*
 /.build-tools/
 /.build/
 /node/
+scratch
+buildandrun.sh

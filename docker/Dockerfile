@@ -3,8 +3,10 @@
 #
 #   docker build -f docker/Dockerfile -t jsbench .
 #   docker buildx build --platform linux/amd64,linux/arm64 -f docker/Dockerfile -t jsbench .
-#   docker run --rm --memory=4g --cpuset-cpus=2,3 -e HOST_NAME=$(hostname) -v "$PWD/results:/jsbench/results" \
-#     jsbench [chunks] [rounds] [passes]
+#   docker run --rm --privileged --memory=4g --cpuset-cpus=2,3 -e HOST_NAME=$(hostname) \
+#     -v "$PWD/results:/jsbench/results" jsbench [chunks] [rounds] [passes]
+# --privileged: raised priority (nice -20 needs CAP_SYS_NICE) and no seccomp filter on system calls; the narrower
+# equivalent is --cap-add=SYS_NICE --security-opt seccomp=unconfined
 #
 # Build arguments: LO_REF (lo commit), MIMALLOC_REF (mimalloc tag), RUNTIMES (runtimes/<name>.config.js to build),
 # AOT=0 (skip the bun AOT executables). Stages: lo-build (lo + mimalloc + the runtimes), bun-aot, final (node:26-alpine).
@@ -60,6 +62,8 @@ WORKDIR /jsbench
 COPY . .
 COPY --from=lo-build /jsbench/bin/ bin/
 COPY --from=bun-aot /out/ bin/
+# the mount point for results (excluded from the build context by .dockerignore; scripts/run.sh also creates it)
+RUN mkdir -p results
 # the cores come from docker run --cpuset-cpus, so no pinning inside (CPUS empty); node+mi preloads the same mimalloc
 ENV MIMALLOC_SO=/opt/mimalloc/libmimalloc.so CPUS=
 ENTRYPOINT ["scripts/run.sh"]

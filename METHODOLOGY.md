@@ -61,4 +61,6 @@ For runs meant for publication:
 - the benchmark pinned to fixed cores (`docker run --cpuset-cpus`, or `CPUS=` for `scripts/run.sh`), ideally cores
   reserved with `isolcpus`/`nohz_full`
 - a memory limit per run (`docker run --memory`, or `scripts/limit.sh` outside containers)
+- in Docker: `--privileged` (or `--cap-add=SYS_NICE --security-opt seccomp=unconfined`), so the processes run at
+  raised priority without a seccomp filter; check `nice` and `seccomp` in `env.txt`
 - at least 3 interleaved passes; check `env.txt` afterwards
