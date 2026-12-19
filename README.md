@@ -33,8 +33,10 @@ docker run --rm --privileged --memory=4g --cpuset-cpus=2,3 -e HOST_NAME=$(hostna
 ```
 
 On macOS (Docker Desktop: a Linux VM, arm64 on Apple silicon), build natively (no `--platform linux/amd64`: that
-would run under emulation), give the VM at least 4 CPUs and more memory than `--memory` (Settings, Resources), and pass
-the chip, which the VM can't see: `-e HOST_CPU="$(sysctl -n machdep.cpu.brand_string)"`.
+would run under emulation), give the VM more memory than `--memory`, and pass the chip, which the VM can't see:
+`-e HOST_CPU="$(sysctl -n machdep.cpu.brand_string)"`. `--cpuset-cpus` must name CPUs the VM has (`docker info`
+shows the count): colima defaults to 2 (`--cpuset-cpus=0,1`); give the VM at least 3-4 CPUs if you can, so V8's GC and
+compiler threads don't share the two benchmark cores.
 
 `--privileged` lets the benchmark processes run at raised priority (`nice -n -20` needs `CAP_SYS_NICE`) and turns off
 Docker's seccomp filter, which checks every system call. The narrower equivalent is
