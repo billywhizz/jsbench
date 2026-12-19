@@ -8,7 +8,7 @@
 #   lo              bin/lo-webstreams (scripts/build-runtime.sh webstreams): Node 26's Web Streams on lo, mimalloc linked
 #   node            node on its own allocator (musl's mallocng in the Alpine image)
 #   node+mi         node with MIMALLOC_SO preloaded (in the image: the same mimalloc build that lo links)
-#   bun             bun's native Web Streams (bun has its own mimalloc)
+#   bun             bun's native Web Streams (bun has its own allocator: bun_malloc, in Rust, since 1.5)
 #   bun-aot bun-ts  bun compile (bun build --compile --aot) of webstreams/bench.mjs / bench.ts
 #   node26 bun26    node+mi and bun running the bundle of Node 26's Web Streams that lo runs (WEBSTREAMS_IMPL=node)
 # Binaries: LO_BIN NODE BUN AOT AOT_TS; MIMALLOC_SO; CPUS (cores to pin to, default 0,1; empty = no pinning);

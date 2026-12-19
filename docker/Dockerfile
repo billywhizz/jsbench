@@ -17,8 +17,9 @@ RUN apk add --no-cache make binutils musl-dev linux-headers libstdc++-dev clang2
 ARG TARGETARCH
 # mimalloc, built twice from one source with the same flags: an object linked into lo runtimes (replacing malloc for
 # the whole process), and a shared library preloaded into node (MIMALLOC_SO), so lo and node get the same allocator.
-# v2.2.3 is also the version of Alpine's hardened mimalloc2 package, a separate configuration.
-ARG MIMALLOC_REF=v2.2.3
+# v2.2.4+: v2.2.3 doesn't compile on musl (src/prim/unix/prim.c includes <linux/prctl.h> and <sys/prctl.h>, both define
+# struct prctl_mm_map). Alpine's hardened mimalloc2 package is a separate configuration (env.txt records its version).
+ARG MIMALLOC_REF=v2.2.7
 RUN git clone --depth 1 --branch "$MIMALLOC_REF" https://github.com/microsoft/mimalloc /mimalloc \
  && cd /mimalloc \
  && clang -O3 -DNDEBUG -DMI_MALLOC_OVERRIDE -DMI_LIBC_MUSL=1 -Iinclude -c src/static.c -o mimalloc.o \

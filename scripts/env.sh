@@ -28,4 +28,5 @@ echo "node: $(v ${NODE:-node} -p 'process.version + " v8 " + process.versions.v8
 echo "bun: $(v ${BUN:-bun} --revision)"
 echo "lo runtime: $(v ${LO_BIN:-bin/lo-webstreams} --version)"
 echo "MIMALLOC_SO: ${MIMALLOC_SO:-unset}"
+command -v apk > /dev/null 2>&1 && echo "apk mimalloc2: $(apk info -v mimalloc2 2>/dev/null | head -1)"
 echo "settings: chunks=${CHUNKS:-?} rounds=${ROUNDS:-?} passes=${PASSES:-?} cpus=${CPUS:-none} configs=${CONFIGS:-?}"
