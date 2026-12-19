@@ -6,4 +6,5 @@ bench-bun-aot*
 /compile_commands.json
 # local build helpers and Node checkouts for the bundler
 /.build-tools/
+/.build/
 /node/

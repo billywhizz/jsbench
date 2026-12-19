@@ -14,6 +14,10 @@ FROM alpine:3.23 AS lo-build
 # lo's docker/Dockerfile.alpine package set (its CI builds lo with these), plus git
 RUN apk add --no-cache make binutils musl-dev linux-headers libstdc++-dev clang21 lld21 curl curl-dev openssl-dev \
     zlib-dev bash git
+# as lo's Dockerfile.alpine: lo's Makefile and lib/build.js build for glibc unless MUSL=1 (which adds
+# -D_LARGEFILE64_SOURCE, for getdents64 and the other LFS64 names, and the glibc symbol shims the V8 library needs);
+# the sysroot is the image itself
+ENV MUSL=1 MUSL_SYSROOT=/
 ARG TARGETARCH
 # mimalloc, built twice from one source with the same flags: an object linked into lo runtimes (replacing malloc for
 # the whole process), and a shared library preloaded into node (MIMALLOC_SO), so lo and node get the same allocator.
