@@ -1,6 +1,8 @@
 #!/bin/sh
 # tee microtask experiment: Node 26's Web Streams tee on lo, original vs patched (patch.sh), against bun, on the
-# "tee + drain both" scenario only, interleaved. See README.md here.
+# "tee + drain both" scenario only, interleaved. See README.md here. lo qm runs the patched bundle with queueMicrotask =
+# lo.nextTick (V8's C++ EnqueueMicrotask API); lo qm-v8 runs it with --enable-queue-microtask, V8 15.9's experimental
+# native queueMicrotask builtin (allocates the task in generated code, no C++), which the bundle's shim then prefers.
 #
 #   experiments/tee-microtask/run.sh [chunks] [rounds] [passes]        (defaults 200000 5 5)
 #   docker run --rm --privileged --memory=4g --cpuset-cpus=2,3 -e HOST_NAME=$(hostname) \
@@ -19,7 +21,7 @@ PIN=""
 if [ -n "$CPUS" ] && command -v taskset > /dev/null 2>&1; then PIN="taskset -c $CPUS"; fi
 NICE_STATE="not applied (no CAP_SYS_NICE)"
 if [ "$(nice -n -20 nice 2>/dev/null)" = "-20" ]; then PIN="nice -n -20 $PIN"; NICE_STATE="-20"; fi
-CONFIGS="lo lo-qm bun bun-aot"
+CONFIGS="lo lo-qm lo-qm-v8 bun bun-aot"
 export CHUNKS ROUNDS PASSES CONFIGS LO_BIN NICE_STATE CPUS BUN AOT
 scripts/env.sh > "$OUT/env.txt" 2>&1
 if [ ! -f /.dockerenv ] && [ -w /sys/fs/cgroup/cgroup.subtree_control ]; then
@@ -38,6 +40,7 @@ done
     echo "--- pass $i"
     limited $PIN "$LO_BIN" $CHUNKS $ROUNDS "$F"
     limited $PIN env BENCH_LABEL="lo qm" "$LO_QM_BIN" $CHUNKS $ROUNDS "$F"
+    limited $PIN env BENCH_LABEL="lo qm-v8" "$LO_QM_BIN" --enable-queue-microtask $CHUNKS $ROUNDS "$F"
     limited $PIN "$BUN" webstreams/bench.mjs $CHUNKS $ROUNDS "$F"
     limited $PIN env BENCH_LABEL=bun-aot "$AOT" $CHUNKS $ROUNDS "$F"
     i=$((i + 1))
