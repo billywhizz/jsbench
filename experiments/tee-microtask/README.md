@@ -32,6 +32,17 @@ JavaScript into C++ on every chunk. `runtimes/webstreams-qm.config.js` builds it
 
 This isn't a benchmark configuration: it changes Node's code.
 
+**`lo pwr` (added 2026-12-20)** tests the use-counter cost found in the profiles.
+- **The change:** `patch.sh` also writes `webstreams-pwr.js`, the original bundle with one line added in the
+  `primordials_web` shim. It overrides the `PromiseWithResolvers` primordial with a JavaScript version: `new Promise`
+  with an executor that captures `resolve`/`reject`.
+- **Why:** V8's `Promise.withResolvers` builtin calls `Runtime_IncrementUseCounter` in C++ on every call. Node's
+  `DefaultReadRequest` calls it for each `read()` that waits, so every scenario pays it, not only tee.
+- **The trade:** the JavaScript version avoids that call, but allocates an executor closure.
+- **Runtime:** `bin/lo-webstreams-qm` embeds both variant bundles. `WEBSTREAMS_VARIANT=pwr` selects this one, and
+  `qm` (the default) the tee microtask patch.
+- **Checked:** `test/smoke.mjs` gives identical output on the original and the pwr bundle.
+
 `lo qm-v8` runs the same binary with `--enable-queue-microtask`. That flag is an experimental V8 15.9 feature that
 installs a native global `queueMicrotask`, which the bundle's shim then uses instead of `lo.nextTick`. Its builtin
 (`GlobalQueueMicrotask`, `src/builtins/builtins-microtask-queue-gen.cc`) allocates the `CallableTask` in generated code
@@ -71,7 +82,10 @@ bun compile --outfile=bin/bench-bun-aot webstreams/bench.mjs
 experiments/tee-microtask/run.sh 200000 5 5
 ```
 
-`run.sh` runs `lo`, `lo qm`, `lo qm-v8`, `bun` (JIT) and `bun-aot` interleaved on `tee + drain both` only. It writes
+`run.sh` runs the configurations in `CONFIGS` interleaved (default `lo lo-pwr bun bun-aot`; also `lo-qm`, `lo-qm-v8`),
+on the scenarios matching `SCENARIO` (a regex, default all; `-e SCENARIO=tee` for tee only). The summary gives each
+scenario's medians, the per-pass ratios of each lo variant against lo and of lo against bun, and an overview of the
+variants against lo across all scenarios. It writes
 `results/<host>-<arch>/<date>-<time>-tee-microtask/` (`env.txt`, `run.log`, `summary.txt`). The summary gives medians
 and per-pass ratios. Compare ratios within a pass: a machine's speed can drift over a run.
 
@@ -208,6 +222,37 @@ otherwise it copies each profiled binary into `~/.debug`, ~355 MB for `bun-profi
     - With 256 MB semi-spaces there are 2 scavenges instead of 280, but throughput falls ~30% and system time rises
       to 15%: page faults and cache misses on a huge, untouched young generation.
     - It changes more than one variable, so the caller analysis is the evidence used instead.
+- **2026-12-20, arm64, 2,000,000 chunks** (`results/Mac.lan-aarch64/2026-12-20-032937-tee-profile/`, ~11,000
+  samples per profile; this replaces the 200,000-chunk figures above):
+
+  | category (ns per chunk) | lo (342) | bun26 (336) | bun (249) |
+  |---|---|---|---|
+  | JIT JavaScript (stream + harness) | 176 | 158 | 10 |
+  | bun native stream code | – | – | 69 |
+  | promise + microtask machinery | 83 | 123 | 99 |
+  | async await/resume | 20 | 13 | 13 |
+  | calls / crossings | 22 | 4 | 38 |
+  | write barrier, slow path | 17 | – | – |
+  | use counter | 11 | – | – |
+
+  - **lo ≈ bun26 on identical JavaScript (342 vs 336).** The 200,000-chunk run's ~25 ns engine gap was warm-up and
+    sampling noise.
+    - V8's promise machinery is cheaper (103 vs 136 ns with await), and TurboFan's code is slightly slower than
+      FTL's (+18 ns).
+    - V8 pays ~50 ns JSC doesn't: call builtins +18, write-barrier slow path 17, use counter 11.
+  - **bun native's ~93 ns lead is the stream logic in C++:** 69 ns, against 158-176 ns of JIT-compiled JavaScript.
+    It pays more in crossings (38 ns); promise cost is about the same.
+  - **Write-barrier callers:** ~60% are async-function machinery (`ResumeGeneratorTrampoline` 29%, `drain` 27%,
+    `RunMicrotasks` 12%, `AsyncFunctionAwaitResolveClosure` 5%), and ~26% the stream code (`read`,
+    `readableStreamDefaultReaderRead`). It's the cost of `await` in a long-lived async function under V8's
+    generational GC, so any `for await` consumer pays it.
+  - **Use counter:** 3.1% (11 ns per chunk); 87% via `PromiseWithResolvers`, two-thirds of it from `read()`.
+  - **GC:** 2,792 scavenges in 8M chunks, 31 ms in total (~4 ns per chunk; 23 on the x86 VM). The `--trace-gc` run's
+    own throughput is lowered by the trace output.
+  - **Profile builds:** bun-profile ≈ bun. lo-prof ran ~10% slower than lo (perf map logging?), so lo's absolute
+    figures under perf are slightly pessimistic.
+  - **Next, no V8 build needed:** replace the bundle's `PromiseWithResolvers` primordial with a JavaScript
+    `new Promise` executor on lo, to measure the use-counter call against the closure allocations.
 - **Conclusion:** on both architectures, queueing tee's microtask without a promise makes Node's JavaScript tee
   slower on V8, not faster. The throwaway promise isn't where the gap to bun comes from. The gap is about 100 ns per
   chunk on arm64. Next: a CPU profile of lo against bun on this scenario on arm64.
