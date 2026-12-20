@@ -14,8 +14,11 @@
 # Writes results/<host>-<arch>/<date>-<time>-tee-profile/: env.txt, timing.txt (each binary once without perf, profile
 # builds next to the release ones), and per configuration <name>.log (its output under perf), <name>-threads.txt
 # (samples per thread and binary), <name>-self.txt (top functions by self time), <name>-children.txt (top functions
-# including callees). PERF, BUN_PROFILE, BUN, LO_BIN, LO_PROF_BIN override the binaries; CPUS pins (default none);
-# KEEP=1 keeps the perf.data files and maps in the output directory's work/ (large).
+# including callees); lo-callers.txt (who calls V8's write-barrier slow path and the use-counter runtime call, from the
+# call graphs: callers.mjs); lo-gc.txt (a --trace-gc run of lo-webstreams: counts, pause totals, first and last lines).
+# PERF, BUN_PROFILE, BUN, LO_BIN, LO_PROF_BIN override the binaries; CPUS pins (default none);
+# KEEP=1 keeps the perf.data files, maps and the full GC trace in the output directory's work/ (large). perf records with
+# --no-buildid-cache: by default it copies every profiled binary into ~/.debug (bun-profile is ~355 MB a copy).
 cd "$(dirname "$0")/../.."
 CHUNKS=${1:-200000} ROUNDS=${2:-3}
 PERF=${PERF:-perf} BUN_PROFILE=${BUN_PROFILE:-/opt/bun-profile/bun-profile} BUN=${BUN:-bun}
@@ -66,7 +69,7 @@ profile () {
   if [ "$jd" = 1 ]; then
     mkdir -p "$W/jitdump-$name"
     env BUN_JSC_useJITDump=1 BUN_JSC_jitDumpDirectory="$W/jitdump-$name" \
-      "$PERF" record -q -k 1 -e cpu-clock -F 4000 -g -o "$data" -- $PIN "$@" > "$OUT/$name.log" 2>&1
+      "$PERF" record -q --no-buildid-cache -k 1 -e cpu-clock -F 4000 -g -o "$data" -- $PIN "$@" > "$OUT/$name.log" 2>&1
     dump=$(ls "$W/jitdump-$name"/jit-*.dump 2>/dev/null | head -1)
     if [ -n "$dump" ]; then
       pid=$(basename "$dump" .dump | sed 's/.*-//')
@@ -75,15 +78,42 @@ profile () {
       echo "no JITDump written: JIT code stays unnamed" >> "$OUT/$name.log"
     fi
   else
-    "$PERF" record -q -e cpu-clock -F 4000 -g -o "$data" -- $PIN "$@" > "$OUT/$name.log" 2>&1
+    "$PERF" record -q --no-buildid-cache -e cpu-clock -F 4000 -g -o "$data" -- $PIN "$@" > "$OUT/$name.log" 2>&1
   fi
   cat "$OUT/$name.log"
   report "$name" "$data"
+  if [ "$name" = lo ]; then
+    {
+      "$PERF" script -i "$data" -F comm,tid,ip,sym 2>/dev/null | node experiments/tee-microtask/callers.mjs 'RecordWrite' 'V8 write barrier, slow path (RecordWrite*)'
+      echo
+      "$PERF" script -i "$data" -F comm,tid,ip,sym 2>/dev/null | node experiments/tee-microtask/callers.mjs 'IncrementUseCounter|CountUsage|CEntry' 'use counter runtime call (Runtime_IncrementUseCounter, CEntry)'
+    } > "$OUT/lo-callers.txt"
+    echo "--- lo: write barrier and use counter callers ($OUT/lo-callers.txt)"
+    cut -c1-170 "$OUT/lo-callers.txt"
+  fi
+}
+
+# gc_trace: lo-webstreams with --trace-gc, summarised (the full trace can be thousands of lines)
+gc_trace () {
+  t=$W/gc-trace.txt
+  $PIN "$LO_BIN" --trace-gc $CHUNKS $ROUNDS "$F" > "$t" 2>&1
+  {
+    echo "lo-webstreams --trace-gc $CHUNKS $ROUNDS (warm-up + rounds = $(( (ROUNDS + 1) * CHUNKS )) chunks)"
+    grep "chunks/s" "$t"
+    awk '/Scavenge/ { n++; if (match($0, /, [0-9.]+ \/ /)) ms += substr($0, RSTART + 2, RLENGTH - 5) }
+      /Mark-Compact|Mark-Sweep/ { m++; if (match($0, /, [0-9.]+ \/ /)) mms += substr($0, RSTART + 2, RLENGTH - 5) }
+      END { printf "scavenges: %d (%.1f ms in total)\nmark-compact: %d (%.1f ms in total)\n", n, ms, m, mms }' "$t"
+    echo "--- first lines"; grep -E "Scavenge|Mark-" "$t" | head -5
+    echo "--- last lines"; grep -E "Scavenge|Mark-" "$t" | tail -5
+  } > "$OUT/lo-gc.txt"
+  echo "--- lo: GC ($OUT/lo-gc.txt)"
+  sed -n 2,4p "$OUT/lo-gc.txt"
 }
 
 profile lo 0 "$LO_PROF_BIN" $CHUNKS $ROUNDS "$F"
 profile bun 1 "$BUN_PROFILE" webstreams/bench.mjs $CHUNKS $ROUNDS "$F"
 profile bun26 1 env WEBSTREAMS_IMPL=node BENCH_LABEL=bun26 "$BUN_PROFILE" webstreams/bench.mjs $CHUNKS $ROUNDS "$F"
+gc_trace
 
 # the perf maps this run created (in /tmp, by pid); keep them with the data only when asked
 maps=""
@@ -94,7 +124,7 @@ done
 if [ "${KEEP:-0}" = 1 ]; then
   [ -n "$maps" ] && cp $maps "$W/"
 else
-  rm -f "$W"/*.data; rm -rf "$W"/jitdump-*; rmdir "$W" 2>/dev/null
+  rm -f "$W"/*.data "$W"/gc-trace.txt; rm -rf "$W"/jitdump-*; rmdir "$W" 2>/dev/null
 fi
 [ -n "$maps" ] && rm -f $maps
 echo "results: $OUT"

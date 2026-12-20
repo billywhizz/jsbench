@@ -103,6 +103,12 @@ Output: `results/<host>-<arch>/<date>-<time>-tee-profile/`, containing:
 - `env.txt` and `timing.txt`
 - per profile, `<name>.log` and three reports: `-threads.txt` (samples per thread and binary), `-self.txt` (top
   functions by self time) and `-children.txt` (including callees)
+- `lo-callers.txt`: who calls V8's write-barrier slow path (`RecordWrite*`) and the use-counter runtime call, from the
+  call graphs (`callers.mjs`)
+- `lo-gc.txt`: a `--trace-gc` run of `lo-webstreams`, with counts, pause totals, and its first and last lines
+
+`breakdown.mjs <dir>` turns a results directory into ns per chunk by category. perf runs with `--no-buildid-cache`;
+otherwise it copies each profiled binary into `~/.debug`, ~355 MB for `bun-profile`.
 
 `KEEP=1` (`-e KEEP=1`) also keeps the perf data and maps under `work/`; they're large.
 
@@ -120,6 +126,88 @@ Output: `results/<host>-<arch>/<date>-<time>-tee-profile/`, containing:
   - Passes were tight: lo 2.82-3.01 M/s, bun 4.05-4.12 M/s.
   - This run put lo at 71% of bun. The full 10-configuration run on the same machine had it at 61% (500,000 chunks,
     lo 2.30 M/s, bun-ts 3.79 M/s). Not explained: chunk count, or what runs before lo in the full run's interleaving.
+- **2026-12-20, arm64, with `lo qm-v8`** (`results/Mac.lan-aarch64/2026-12-20-025555-tee-microtask/`):
+  - `lo qm` / `lo` 0.943 (0.92-0.98); `lo qm-v8` / `lo` 0.984 (0.95-1.00).
+  - V8's native `queueMicrotask` recovers the `lo.nextTick` loss but is no faster than Node's promise route. The hop
+    costs about the same however it's queued.
+  - lo / bun 0.70.
+- **2026-12-20, arm64 profile** (`results/Mac.lan-aarch64/2026-12-20-025956-tee-profile/`; first look, from the top 15
+  of each report):
+  - The profile builds match the release ones: bun-profile 4.10 vs bun 4.19 M/s, lo-prof 2.90 vs lo 2.83 M/s.
+  - bun26 (Node's JavaScript on JSC) 3.08 M/s ≈ 325 ns per chunk, against lo's ≈ 350 ns. So about 25 ns of the
+    ~100 ns gap is the engine on identical code; the rest is bun's native implementation.
+  - lo, ns per chunk from the top 15:
+    - Node's stream JavaScript ~98
+    - the `drain()` async loop ~48
+    - V8's promise builtins ~55
+    - GC write-barrier slow path (`RecordWrite*`) ~18. Hypothesis: the long-lived stream objects are promoted to the
+      old generation, so storing each chunk's new promises and read requests into them takes the barrier's slow path.
+  - bun26: JSC's JIT-compiled stream code ~93 ns; its C++ promise and microtask machinery ~58 ns, comparable to V8's
+    builtins.
+  - **Full breakdown** (`node experiments/tee-microtask/breakdown.mjs <dir>`; ns per chunk under perf; the top 100
+    rows cover 92% of lo's samples, 99% of bun's, 80% of bun26's; ~2,000 samples per profile, so roughly ±5 ns):
+
+    | category | lo (357) | bun26 (325) | bun (249) |
+    |---|---|---|---|
+    | JIT-compiled JavaScript (stream code + harness; inlining blurs the split) | 168 | 122 | 12 |
+    | bun's native stream code (C++) | – | – | 68 |
+    | promise + microtask machinery | 82 | 90 | 94 |
+    | async function await/resume | 22 | 10 | 13 |
+    | GC write barrier, slow path | 19 | – | – |
+    | calls / C++↔JS crossings | 13 | 3 | 35 |
+    | V8 use counter (`Promise.withResolvers`) | 7 | – | – |
+    | atomics | – | – | 8 |
+
+    - Promise and microtask cost is about equal on all three (~100-107 ns including async await): not the gap.
+    - The gap is the stream logic: C++ 68 ns, against Node's JavaScript at 122 ns on JSC and 168 ns on V8.
+    - Same JavaScript, lo against bun26: JSC's FTL code is ~46 ns faster on arm64 (V8 led on x86). V8 also pays for
+      the write-barrier slow path, use counters and call builtins, none of which JSC has.
+    - **V8 use counters:** Torque's `@incrementUseCounter` emits an unconditional `CallRuntime(kIncrementUseCounter)`
+      at the start of the builtin (`torque/implementation-visitor.cc`), even with no embedder callback registered.
+      - `PromiseWithResolvers` has it since `38137c9616` (2024-11-15). Node's `DefaultReadRequest` constructor calls
+        `PromiseWithResolvers()`, so each `read()` that waits pays one; tee pays at least two per chunk.
+      - About 40 builtins carry it: `Promise.try`, `Promise.any`, iterator helpers, Set methods, `toSorted`, ...
+    - `JSC::JSRegExpStringIterator::setString` in bun's profiles is most likely an identical-code-folding alias (a
+      tiny setter merged with another function). It's counted under promise machinery.
+- **2026-12-20, x86-64 profile** (this sandbox: Xeon @ 1.60GHz VM, 2,000,000 chunks, 3 rounds, cores 2-3;
+  `results/fire-x86_64/2026-12-20-031804-tee-profile/`; ~30,000 samples per profile):
+  - The profile builds match the release ones. lo 925, bun 946, bun26 1210 ns per chunk under perf: lo ≈ bun on x86.
+  - ns per chunk (`breakdown.mjs`):
+
+    | category | lo | bun26 | bun |
+    |---|---|---|---|
+    | JIT JavaScript (stream + harness) | 415 | 440 | 31 |
+    | bun native stream code | – | – | 359 |
+    | promise + microtask machinery | 311 | 493 | 310 |
+    | async await/resume | 34 | 67 | 63 |
+    | calls / crossings | 48 | 32 | 133 |
+    | write barrier, slow path | 43 | – | – |
+    | use counter | 17 | – | – |
+
+  - **Across architectures:** on x86, V8 and JSC run Node's JavaScript at about the same speed, but JSC's C++
+    promise machinery costs 1.6x V8's builtins. On arm64 the promise machinery is about equal and JSC's FTL code is
+    faster.
+  - **Write-barrier callers** (`lo-callers.txt`, 1,429 samples, 4.7%):
+    - `ResumeGeneratorTrampoline` 39%: our harness's async `drain()` resuming after each `await` (stores into the
+      long-lived generator object)
+    - `readableStreamDefaultReaderRead` 33%: storing the read request into the stream's long-lived state
+    - `drain` 25%
+    - So roughly half of it comes from the benchmark's own async loop, not from Node's stream code.
+  - **Use-counter callers:** 87% via `Builtins_PromiseWithResolvers` from `read()` (inlined into `drain`).
+  - **GC** (`lo-gc.txt`): 2,796 scavenges taking 183 ms in total (~23 ns per chunk), and 1 mark-compact.
+  - **The microtask queue on x86:** `EnqueueMicrotask` + `RunMicrotasks` = 18.4% ≈ 170 ns per chunk, against 22 ns
+    on the M3 Max.
+    - `perf annotate` of `Builtins_EnqueueMicrotask`: samples sit after a chain of dependent loads. That chain goes
+      context → native context → queue handle → sandbox pointer-table entry (20%) → `MicrotaskQueue` fields (~36%),
+      then the ring-buffer store (16%).
+    - This is the lookup the disabled `(NativeContext, MicrotaskQueue)` cache would skip (bug 508092629, back in
+      16.1).
+    - It's expensive on this VM and cheap on the M3. Not measured on a bare-metal x86 machine.
+    - Testing the 16.1 cache would need a V8 build with `6372457afc` backported.
+  - Tried and dropped: a bigger young generation, to test the write-barrier hypothesis.
+    - With 256 MB semi-spaces there are 2 scavenges instead of 280, but throughput falls ~30% and system time rises
+      to 15%: page faults and cache misses on a huge, untouched young generation.
+    - It changes more than one variable, so the caller analysis is the evidence used instead.
 - **Conclusion:** on both architectures, queueing tee's microtask without a promise makes Node's JavaScript tee
   slower on V8, not faster. The throwaway promise isn't where the gap to bun comes from. The gap is about 100 ns per
   chunk on arm64. Next: a CPU profile of lo against bun on this scenario on arm64.
