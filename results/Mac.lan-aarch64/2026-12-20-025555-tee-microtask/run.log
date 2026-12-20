@@ -1,0 +1,31 @@
+# experiments/tee-microtask/run.sh 200000 5 5; configs: lo lo-qm lo-qm-v8 bun bun-aot; pinned: no; nice: -20
+--- pass 1
+lo           tee + drain both                   2951062 chunks/s    339 ns usr 105% sys   0% rss   46.3 MiB
+lo qm        tee + drain both                   2704856 chunks/s    370 ns usr 104% sys   1% rss   47.7 MiB
+lo qm-v8     tee + drain both                   2811088 chunks/s    356 ns usr 104% sys   1% rss   50.6 MiB
+bun          tee + drain both                   4101841 chunks/s    244 ns usr 100% sys   0% rss   41.2 MiB
+bun-aot      tee + drain both                   3920982 chunks/s    255 ns usr 100% sys   0% rss   30.7 MiB
+--- pass 2
+lo           tee + drain both                   2923552 chunks/s    342 ns usr 105% sys   0% rss   47.5 MiB
+lo qm        tee + drain both                   2755760 chunks/s    363 ns usr 104% sys   1% rss   49.6 MiB
+lo qm-v8     tee + drain both                   2897341 chunks/s    345 ns usr 105% sys   0% rss   47.1 MiB
+bun          tee + drain both                   4180700 chunks/s    239 ns usr  99% sys   1% rss   40.3 MiB
+bun-aot      tee + drain both                   4105383 chunks/s    244 ns usr 100% sys   0% rss   30.7 MiB
+--- pass 3
+lo           tee + drain both                   2792825 chunks/s    358 ns usr 105% sys   0% rss   48.0 MiB
+lo qm        tee + drain both                   2600028 chunks/s    385 ns usr 104% sys   0% rss   48.0 MiB
+lo qm-v8     tee + drain both                   2784793 chunks/s    359 ns usr 104% sys   0% rss   49.6 MiB
+bun          tee + drain both                   4126298 chunks/s    242 ns usr 100% sys   0% rss   40.7 MiB
+bun-aot      tee + drain both                   4101183 chunks/s    244 ns usr 100% sys   0% rss   30.8 MiB
+--- pass 4
+lo           tee + drain both                   2974403 chunks/s    336 ns usr 105% sys   1% rss   49.6 MiB
+lo qm        tee + drain both                   2906733 chunks/s    344 ns usr 105% sys   0% rss   46.6 MiB
+lo qm-v8     tee + drain both                   2858774 chunks/s    350 ns usr 104% sys   0% rss   50.4 MiB
+bun          tee + drain both                   4149635 chunks/s    241 ns usr 100% sys   0% rss   40.3 MiB
+bun-aot      tee + drain both                   4067885 chunks/s    246 ns usr 100% sys   0% rss   30.7 MiB
+--- pass 5
+lo           tee + drain both                   2894123 chunks/s    346 ns usr 104% sys   1% rss   51.4 MiB
+lo qm        tee + drain both                   2733381 chunks/s    366 ns usr 104% sys   1% rss   51.2 MiB
+lo qm-v8     tee + drain both                   2847148 chunks/s    351 ns usr 105% sys   0% rss   47.6 MiB
+bun          tee + drain both                   4160192 chunks/s    240 ns usr 100% sys   0% rss   40.5 MiB
+bun-aot      tee + drain both                   4091575 chunks/s    244 ns usr 100% sys   0% rss   30.7 MiB

@@ -1,0 +1,7 @@
+    39.58%  bun-profile   [JIT] tid 137       
+    38.00%  bun-profile   bun-profile         
+    14.55%  HelperThread  bun-profile         
+     2.84%  JSC PerfLog   [kernel.kallsyms]   
+     1.91%  bun-profile   [kernel.kallsyms]   
+     0.98%  Bun Pool 0    bun-profile         
+     0.75%  HelperThread  [kernel.kallsyms]   

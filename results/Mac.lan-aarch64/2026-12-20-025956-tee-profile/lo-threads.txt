@@ -1,0 +1,4 @@
+    46.94%  lo-webstreams-p  [JIT] tid 85        
+    44.31%  lo-webstreams-p  lo-webstreams-prof  
+     6.64%  V8 DefaultWorke  lo-webstreams-prof  
+     1.03%  lo-webstreams-p  [kernel.kallsyms]   

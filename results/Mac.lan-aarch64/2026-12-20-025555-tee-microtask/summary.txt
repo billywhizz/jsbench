@@ -1,0 +1,12 @@
+tee + drain both, chunks/s over 5 passes
+  lo       median   2923552   (2792825 - 2974403)
+  lo qm    median   2733381   (2600028 - 2906733)
+  lo qm-v8 median   2847148   (2784793 - 2897341)
+  bun      median   4149635   (4101841 - 4180700)
+  bun-aot  median   4091575   (3920982 - 4105383)
+per-pass ratios (median)
+  lo qm / lo         0.917 0.943 0.931 0.977 0.944   (0.943)   the patch, lo.nextTick
+  lo qm-v8 / lo      0.953 0.991 0.997 0.961 0.984   (0.984)   the patch, V8 builtin
+  lo / bun           0.719 0.699 0.677 0.717 0.696   (0.699)   lo vs bun JIT
+  lo / bun-aot       0.753 0.712 0.681 0.731 0.707   (0.712)   lo vs bun-aot
+  lo qm-v8 / bun-aot 0.717 0.706 0.679 0.703 0.696   (0.703)   lo qm-v8 vs bun-aot

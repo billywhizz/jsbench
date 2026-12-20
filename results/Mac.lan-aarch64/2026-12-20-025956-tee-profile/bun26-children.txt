@@ -1,0 +1,80 @@
+    79.95%     0.00%  [k] 0000000000000000
+    79.81%     0.00%  [.] 0x0000ee64e1671df8
+    79.77%     0.00%  [.] get_or_init<fn(usize) -> core::option::Option<bun_core::debug::CompiledFrame>, std::sync::once_lock::{impl#0}::try_insert::{closure_env#0}<fn(usize) -> core::option::Option<bun_core::debug::CompiledFrame>>> (inlined)
+    79.77%     0.00%  [.] get_or_try_init<fn(usize) -> core::option::Option<bun_core::debug::CompiledFrame>, std::sync::once_lock::{impl#0}::get_or_init::{closure_env#0}<fn(usize) -> core::option::Option<bun_core::debug::CompiledFrame>, std::sync::once_lock::{impl#0}::try_insert::{closure_env#0}<fn(usize) -> core::option::Option<bun_core::debug::CompiledFrame>>>, !> (inlined)
+    79.77%     0.00%  [.] init (inlined)
+    79.77%     0.00%  [.] set<fn(usize) -> core::option::Option<bun_core::debug::CompiledFrame>> (inlined)
+    79.77%     0.00%  [.] set_compiled_frame_at_return_address (inlined)
+    79.77%     0.00%  [.] try_insert<fn(usize) -> core::option::Option<bun_core::debug::CompiledFrame>> (inlined)
+    79.72%     0.00%  [.] <bun_runtime::cli::run_command::RunCommand>::boot_and_handle_error
+    79.72%     0.00%  [.] <bun_runtime::cli::run_command::RunCommand>::boot_main
+    79.72%     0.00%  [.] __rust_dealloc (inlined)
+    79.72%     0.00%  [.] dealloc (inlined)
+    79.72%     0.00%  [.] dealloc_nonnull (inlined)
+    79.72%     0.00%  [.] deallocate (inlined)
+    79.72%     0.00%  [.] deallocate_impl (inlined)
+    79.72%     0.00%  [.] deallocate_impl_runtime (inlined)
+    79.72%     0.00%  [.] drop<[u8], alloc::alloc::Global> (inlined)
+    79.72%     0.00%  [.] drop_glue<alloc::boxed::Box<[u8], alloc::alloc::Global>> (inlined)
+    79.72%     0.00%  [.] exec_with_cfg (inlined)
+    79.72%     0.00%  [.] maybe_open_with_bun_js (inlined)
+    79.07%     0.00%  [.] <bun_runtime::cli::run_command::Run>::start
+    79.02%     0.00%  [.] <bun_jsc::event_loop::EventLoop>::drain_microtasks_with_global
+    79.02%     0.00%  [.] <bun_jsc::event_loop::EventLoop>::tick
+    79.02%     0.00%  [.] <bun_jsc::virtual_machine::VirtualMachine>::load_entry_point
+    79.02%     0.00%  [.] JSC::VM::drainMicrotasks()
+    79.02%     0.00%  [.] Zig::GlobalObject::drainMicrotasks()
+    79.02%     0.00%  [.] drain_microtasks_once (inlined)
+    79.02%     0.00%  [.] drop (inlined)
+    79.02%     0.00%  [.] drop_glue<bun_jsc::event_loop::EventLoopEnterNoCheckpointGuard> (inlined)
+    79.02%     0.00%  [.] exception (inlined)
+    79.02%     0.00%  [.] exit_without_checkpoint (inlined)
+    79.02%     0.00%  [.] flags (inlined)
+    79.02%     0.00%  [.] get<isize> (inlined)
+    79.02%     0.00%  [.] operator() (inlined)
+    79.02%     0.00%  [.] performMicrotaskCheckpoint<true, (lambda at vendor/WebKit/Source/JavaScriptCore/runtime/VM.cpp:2022:17)> (inlined)
+    79.02%     0.00%  [.] status (inlined)
+    79.02%     0.00%  [.] then<core::result::Result<&bun_jsc::js_promise::JSPromise, bun_jsc::error::Error>, bun_runtime::cli::run_command::{impl#2}::start::{closure_env#2}> (inlined)
+    79.02%     0.00%  [.] tick_turn (inlined)
+    79.02%     0.00%  [.] type (inlined)
+    79.02%     0.00%  [.] wait_for_entry_point (inlined)
+    78.79%     0.89%  [.] JSC::MicrotaskQueue::drainWithUseCallOnEachMicrotask(JSC::JSGlobalObject*, JSC::VM&, JSC::TopExceptionScope&)
+    78.79%     0.00%  [.] <bun_jsc::runtime_transpiler_store::RuntimeTranspilerStore>::run_from_js_thread
+    78.79%     0.00%  [.] drainImpl<true> (inlined)
+    78.79%     0.00%  [.] tick_queue_with_count (inlined)
+    78.69%     0.00%  [.] main
+    78.65%     0.00%  [.] JSC__JSPromise__status (inlined)
+    78.65%     0.00%  [.] branch<u32, bun_jsc::event_loop::Stopped> (inlined)
+    74.36%     1.07%  [.] JSC::runMicrotask(JSC::JSGlobalObject*, JSC::TopExceptionScope&, JSC::VM&, JSC::InternalMicrotask, unsigned char, JSC::JSValue, JSC::JSValue, JSC::JSValue, JSC::JSValue, JSC::MicrotaskCallCache*)
+    73.71%     0.00%  [.] exception (inlined)
+    73.15%     0.00%  [.] bun_runtime::cli::cli::dispatch
+    73.10%     0.00%  [.] bun_jsc.__bun_tick_queue_with_count
+    73.10%     0.00%  [.] bun_runtime::dispatch::run_task
+    71.19%     0.00%  [.] bun_runtime::cli::command::exec_auto_or_run
+    58.37%     0.61%  [.] llint_call_javascript
+    42.80%     4.34%  [.] JSC::runPromiseReactionJob(JSC::JSGlobalObject*, JSC::VM&, JSC::InternalMicrotask, unsigned char, JSC::JSValue, JSC::JSValue, JSC::JSValue, JSC::JSValue, JSC::MicrotaskCallCache*)
+    38.74%     0.00%  [.] callMicrotask<JSC::JSValue> (inlined)
+    23.68%     0.47%  [.] JSC::runAsyncFunctionResume(JSC::JSGlobalObject*, JSC::VM&, JSC::InternalMicrotask, unsigned char, JSC::JSValue, JSC::JSValue, JSC::JSValue, JSC::JSValue, JSC::MicrotaskCallCache*)
+    23.54%     0.00%  [.] restoreEarly (inlined)
+    23.54%     0.00%  [.] ~AsyncContextSwapScope (inlined)
+    21.54%     1.59%  [.] JSC::asyncFunctionGeneratorBodyCall(JSC::JSGlobalObject*, JSC::VM&, JSC::JSAsyncFunctionGenerator*, JSC::JSValue, JSC::JSGenerator::ResumeMode, JSC::MicrotaskCallCache*)
+    21.12%     0.00%  [.] callMicrotask<JSC::JSAsyncFunctionGenerator *, JSC::JSValue, JSC::JSValue, JSC::JSValue> (inlined)
+    20.05%     0.00%  [.] 0x0000ee64e16b2ccc
+    20.00%     0.00%  [.] 0x0000ee64e16b48d4
+    18.51%     0.00%  [.] WTF::Thread::entryPoint(WTF::Thread::NewThreadContext*)
+    18.51%     0.00%  [.] WTF::wtfThreadEntryPoint(void*) [clone .llvm.15832925960954854585]
+    18.51%     0.00%  [.] operator() (inlined)
+    18.51%     0.00%  [.] ~Function (inlined)
+    18.51%     0.00%  [.] ~unique_ptr (inlined)
+    17.06%     2.52%  [.] JSC-FTL:_#BZbvEC
+    16.18%     4.62%  [.] JSC-FTL:_drain#D4Sxpv
+    15.57%     0.00%  [.] WTF::Detail::CallableWrapper<WTF::AutomaticThread::start(WTF::AbstractLocker const&, WTF::AutomaticThread::FailedCreation)::$_0, void>::call()
+    15.57%     0.00%  [.] operator() (inlined)
+    15.20%     0.00%  [.] JSC::HelperThreadPool::Worker::work()
+    14.92%     8.21%  [.] JSC-FTL:_readableStreamDefaultControllerPull#CDs90N
+    14.87%     0.00%  [.] JSC::JITWorklist::runOneTask()
+    14.83%     0.00%  [.] JSC::JITPlan::compileInThread(JSC::JITWorkerSlot*)
+    14.83%     0.00%  [.] compileOnSlot (inlined)
+    14.83%     0.00%  [.] operator* (inlined)
+    14.83%     0.00%  [.] operator-> (inlined)
+    14.83%     0.00%  [.] unwrap (inlined)

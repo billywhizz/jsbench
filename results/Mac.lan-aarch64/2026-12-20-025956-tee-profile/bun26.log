@@ -1,0 +1,2 @@
+bun26        tee + drain both                   3075901 chunks/s    325 ns usr 103% sys   3% rss   50.9 MiB
+jitdump2map: 365 functions from results/Mac.lan-aarch64/2026-12-20-025956-tee-profile/work/jitdump-bun26/jit-139-137.dump -> /tmp/perf-137.map

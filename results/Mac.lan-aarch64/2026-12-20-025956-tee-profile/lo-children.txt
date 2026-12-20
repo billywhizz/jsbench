@@ -1,0 +1,80 @@
+    92.79%     0.00%  [k] 0000000000000000
+    92.59%     0.00%  [.] main
+    92.59%     0.00%  [.] 0x0000f42a15006df8
+    92.54%     0.00%  [.] lo::CreateIsolate(int, char**, char const*, unsigned int, char const*, unsigned int, char*, int, int, unsigned long, char const*, char const*, int, int, void*)
+    92.07%     0.00%  [.] Builtins_GeneratorPrototypeNext
+    92.07%     0.00%  [.] Builtins_InterpreterEntryTrampoline
+    92.07%     0.00%  [.] Builtins_JSEntry
+    92.07%     0.00%  [.] Builtins_JSEntryTrampoline
+    92.07%     0.00%  [.] v8::Module::Evaluate(v8::Local<v8::Context>)
+    92.07%     0.00%  [.] v8::internal::(anonymous namespace)::Invoke(v8::internal::Isolate*, v8::internal::(anonymous namespace)::InvokeParams const&)
+    92.07%     0.00%  [.] v8::internal::(anonymous namespace)::InvokeWithTryCatch(v8::internal::Isolate*, v8::internal::(anonymous namespace)::InvokeParams const&)
+    92.07%     0.00%  [.] v8::internal::Execution::TryCall(v8::internal::Isolate*, v8::internal::DirectHandle<v8::internal::Object>, v8::internal::DirectHandle<v8::internal::Object>, v8::base::Vector<v8::internal::DirectHandle<v8::internal::Object> const>, v8::internal::Execution::MessageHandling, v8::internal::MaybeDirectHandle<v8::internal::Object>*)
+    92.07%     0.00%  [.] v8::internal::Module::Evaluate(v8::internal::Isolate*, v8::internal::Handle<v8::internal::Module>, bool, bool*)
+    92.07%     0.00%  [.] v8::internal::SourceTextModule::Evaluate(v8::internal::Isolate*, v8::internal::Handle<v8::internal::Module::InState<v8::internal::SourceTextModule, (v8::internal::Module::Status)3> >, bool, bool*)
+    92.07%     0.00%  [.] v8::internal::SourceTextModule::ExecuteModule(v8::internal::Isolate*, v8::internal::DirectHandle<v8::internal::Module::InState<v8::internal::SourceTextModule, (v8::internal::Module::Status)4, (v8::internal::Module::Status)5> >, v8::internal::MaybeDirectHandle<v8::internal::Object>*)
+    92.07%     0.00%  [.] v8::internal::SourceTextModule::InnerModuleEvaluation(v8::internal::Isolate*, v8::internal::Handle<v8::internal::SourceTextModule>, v8::internal::ZoneForwardList<v8::internal::Handle<v8::internal::Module::InState<v8::internal::SourceTextModule, (v8::internal::Module::Status)4> > >*, unsigned int*, bool*)
+    91.97%     0.00%  [.] Builtins_CallApiCallbackGeneric
+    91.71%     0.00%  [.] Builtins_JSRunMicrotasksEntry
+    91.71%     0.00%  [.] lo::RunMicroTasks(v8::FunctionCallbackInfo<v8::Value> const&)
+    91.71%     0.00%  [.] v8::internal::Execution::TryRunMicrotasks(v8::internal::Isolate*, v8::internal::MicrotaskQueue*)
+    91.71%     0.00%  [.] v8::internal::MicrotaskQueue::PerformCheckpointInternal(v8::Isolate*)
+    91.71%     0.00%  [.] v8::internal::MicrotaskQueue::RunMicrotasks(v8::internal::Isolate*)
+    90.63%     3.86%  [.] Builtins_RunMicrotasks
+    43.75%     0.93%  [.] Builtins_PromiseFulfillReactionJob
+    33.45%     0.82%  [.] Builtins_AsyncFunctionAwaitResolveClosure
+    23.83%     8.44%  [.] JS:*'drain webstreams/scenarios.js:68:24
+    16.73%     7.46%  [.] JS:*controller.<computed>.pullFulfilled webstreams/lib/webstreams.js:12826:44
+    15.34%     1.44%  [.] JS:*forwardChunk webstreams/lib/webstreams.js:12142:28
+    14.82%     8.03%  [.] JS:*'readableStreamDefaultControllerEnqueue webstreams/lib/webstreams.js:12750:52
+     8.80%     7.41%  [.] JS:*'readableStreamDefaultReaderRead webstreams/lib/webstreams.js:12707:45
+     7.21%     0.00%  [.] v8::base::ThreadEntry(void*)
+     7.21%     0.00%  [.] v8::platform::DefaultWorkerThreadsTaskRunner::WorkerThread::Run()
+     7.21%     0.00%  [.] 0x0000f42a15047ccc
+     7.21%     0.00%  [.] 0x0000f42a150498d4
+     6.79%     0.00%  [.] v8::platform::DefaultJobWorker::Run()
+     6.38%     0.00%  [.] v8::internal::OptimizedCompilationJob::ExecuteJob(v8::internal::RuntimeCallStats*, v8::internal::LocalIsolate*)
+     5.71%     0.00%  [.] v8::internal::OptimizingCompileTaskExecutor::CompileTask::Run(v8::JobDelegate*)
+     5.71%     0.00%  [.] v8::internal::compiler::PipelineCompilationJob::ExecuteJobImpl(v8::internal::RuntimeCallStats*, v8::internal::LocalIsolate*)
+     5.61%     1.34%  [.] Builtins_PromiseCapabilityDefaultResolve
+     5.20%     1.18%  [.] Builtins_PromiseWithResolvers
+     5.10%     3.09%  [.] Builtins_ResolvePromise
+     4.22%     2.78%  [.] JS:*pullAlgorithm webstreams/lib/webstreams.js:12157:29
+     4.17%     2.52%  [.] Builtins_ResumeGeneratorTrampoline
+     4.17%     0.87%  [.] Builtins_CEntry_Return1_ArgvOnStack_NoBuiltinExit
+     3.45%     3.45%  [.] Builtins_FulfillPromise
+     2.99%     0.72%  [.] JS:*'drain webstreams/scenarios.js:68:24
+     2.93%     2.93%  [.] Builtins_RecordWriteSaveFP
+     2.93%     2.83%  [.] Builtins_PerformPromiseThen
+     2.93%     2.47%  [.] Builtins_NewPromiseCapability
+     2.88%     2.88%  [.] Builtins_AsyncFunctionAwait
+     2.78%     2.42%  [.] JS:*'readableStreamDefaultControllerPull webstreams/lib/webstreams.js:12816:49
+     2.78%     0.26%  [.] JS:* webstreams/lib/webstreams.js:14070:14
+     2.68%     1.49%  [.] JS:*controller.<computed>.pullFulfilled webstreams/lib/webstreams.js:12826:44
+     2.47%     0.72%  [.] JS:*pull webstreams/scenarios.js:36:12
+     2.42%     2.42%  [.] Builtins_RecordWriteIgnoreFP
+     2.37%     2.37%  [.] Builtins_EnqueueMicrotask
+     2.16%     0.57%  [.] JS:*'forwardChunk webstreams/lib/webstreams.js:12142:28
+     2.11%     1.85%  [.] JS:*'readableStreamDefaultReaderRead webstreams/lib/webstreams.js:12707:45
+     2.11%     0.05%  [.] v8::internal::compiler::GraphReducer::ReduceNode(v8::internal::compiler::Node*)
+     2.06%     0.00%  [.] v8::internal::compiler::PipelineImpl::OptimizeTurbofanGraph(v8::internal::compiler::Linkage*)
+     2.01%     0.57%  [.] v8::internal::compiler::GraphReducer::ReduceTop()
+     1.70%     0.36%  [.] JS:*'readableStreamFulfillReadRequest webstreams/lib/webstreams.js:12534:46
+     1.65%     0.00%  [.] lo::EvaluateModule(v8::FunctionCallbackInfo<v8::Value> const&)
+     1.60%     0.00%  [.] v8::internal::compiler::(anonymous namespace)::GenerateCodeFromTurboshaftGraph(v8::internal::compiler::Linkage*, v8::internal::compiler::turboshaft::Pipeline&, v8::internal::compiler::PipelineImpl*, std::shared_ptr<v8::internal::compiler::OsrHelper>)
+     1.49%     0.00%  [.] el0t_64_sync
+     1.49%     0.00%  [.] el0t_64_sync_handler
+     1.44%     0.00%  [.] v8::internal::Heap::CollectGarbage(v8::internal::AllocationSpace, v8::internal::GarbageCollectionReason, v8::GCCallbackFlags, v8::base::StrongAlias<v8::internal::PerformHeapLimitCheckTag, bool>, v8::base::StrongAlias<v8::internal::PerformIneffectiveMarkCompactCheckTag, bool>)
+     1.39%     0.00%  [.] v8::internal::Heap::CollectGarbage(v8::internal::AllocationSpace, v8::internal::GarbageCollectionReason, v8::GCCallbackFlags, v8::base::StrongAlias<v8::internal::PerformHeapLimitCheckTag, bool>, v8::base::StrongAlias<v8::internal::PerformIneffectiveMarkCompactCheckTag, bool>)::$_1::operator()() const
+     1.39%     0.00%  [.] void heap::base::Stack::SetMarkerAndCallbackImpl<v8::internal::Heap::CollectGarbage(v8::internal::AllocationSpace, v8::internal::GarbageCollectionReason, v8::GCCallbackFlags, v8::base::StrongAlias<v8::internal::PerformHeapLimitCheckTag, bool>, v8::base::StrongAlias<v8::internal::PerformIneffectiveMarkCompactCheckTag, bool>)::$_1>(heap::base::Stack*, void*, void const*)
+     1.34%     1.34%  [.] Builtins_PromisePrototypeThen
+     1.34%     0.05%  [.] v8::internal::compiler::GraphReducer::Reduce(v8::internal::compiler::Node*, unsigned int*)
+     1.29%     1.29%  [.] Builtins_CallFunction_ReceiverIsNullOrUndefined
+     1.29%     0.05%  [.] v8::internal::compiler::(anonymous namespace)::SourcePositionWrapper::Reduce(v8::internal::compiler::Node*)
+     1.29%     0.00%  [.] v8::internal::HeapAllocator::AllocateRawSlowPath(v8::internal::HeapAllocator::AllocationRetryMode, int, v8::internal::AllocationType, v8::internal::AllocationOrigin, v8::internal::AllocationAlignment, v8::internal::AllocationHint)
+     1.29%     0.00%  [.] v8::internal::HeapAllocator::CollectGarbageAndRetryAllocation(v8::base::FunctionRef<bool ()>, v8::internal::AllocationType, v8::internal::GarbageCollectionReason)
+     1.29%     0.00%  [.] v8::internal::HeapAllocator::RetryCustomAllocateOrFail(v8::base::FunctionRef<bool ()>, v8::internal::AllocationType, v8::internal::GarbageCollectionReason)
+     1.24%     0.00%  [.] v8::internal::Factory::NewFillerObject(int, v8::internal::AllocationAlignment, v8::internal::AllocationType, v8::internal::AllocationOrigin)
+     1.24%     0.00%  [.] v8::internal::Runtime_AllocateInYoungGeneration(int, unsigned long*, v8::internal::Isolate*)
+     1.18%     0.00%  [.] v8::internal::Heap::PerformGarbageCollection(v8::internal::GarbageCollector, v8::internal::GarbageCollectionReason, char const*)
+     1.08%     0.05%  [.] PushAllRegistersAndIterateStack

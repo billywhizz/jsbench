@@ -1,0 +1,5 @@
+--- timing without perf (one run each; profile builds next to the release binaries)
+lo           tee + drain both                   2833961 chunks/s    353 ns usr 104% sys   1% rss   51.4 MiB
+lo-prof      tee + drain both                   2897196 chunks/s    345 ns usr 105% sys   0% rss   53.0 MiB
+bun          tee + drain both                   4185108 chunks/s    239 ns usr 100% sys   0% rss   40.3 MiB
+bun-profile  tee + drain both                   4103722 chunks/s    244 ns usr 100% sys   0% rss   41.0 MiB

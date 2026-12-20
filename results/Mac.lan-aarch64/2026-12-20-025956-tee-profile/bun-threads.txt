@@ -1,0 +1,6 @@
+    90.50%  bun-profile   bun-profile         
+     4.79%  bun-profile   [JIT] tid 102       
+     1.44%  bun-profile   [kernel.kallsyms]   
+     0.96%  JSC PerfLog   [kernel.kallsyms]   
+     0.88%  HelperThread  bun-profile         
+     0.80%  bun-profile   ld-musl-aarch64.so.1

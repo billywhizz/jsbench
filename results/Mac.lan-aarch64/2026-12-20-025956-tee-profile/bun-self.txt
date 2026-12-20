@@ -1,0 +1,100 @@
+     8.78%  bun-profile           [.] Bun::WebStreams::readableStreamDefaultControllerCallPullIfNeeded(JSC::JSGlobalObject*, WebCore::JSReadableStreamDefaultController*, Bun::WebStreams::MayDefer)
+     7.18%  bun-profile           [.] JSC::runInternalMicrotask(JSC::JSGlobalObject*, JSC::VM&, JSC::InternalMicrotask, unsigned char, JSC::JSValue, JSC::JSValue, JSC::JSValue, JSC::JSValue, JSC::MicrotaskCallCache*)
+     6.07%  bun-profile           [.] JSC::Interpreter::executeCall(JSC::JSObject*, JSC::CallData const&, JSC::JSValue, JSC::JSCell*, JSC::ArgList const&)
+     3.99%  bun-profile           [.] vmEntryToNative
+     3.67%  [JIT] tid 102         [.] JSC-FTL:_drain#D4Sxpv
+     3.35%  bun-profile           [.] JSC::runBunInvokeJobWithArguments(JSC::JSGlobalObject*, JSC::VM&, JSC::InternalMicrotask, unsigned char, JSC::JSValue, JSC::JSValue, JSC::JSValue, JSC::JSValue, JSC::MicrotaskCallCache*)
+     2.95%  bun-profile           [.] JSC::JSPromise::fulfillPromise(JSC::VM&, JSC::JSValue)
+     2.79%  bun-profile           [.] JSC::asyncFunctionGeneratorBodyCall(JSC::JSGlobalObject*, JSC::VM&, JSC::JSAsyncFunctionGenerator*, JSC::JSValue, JSC::JSGenerator::ResumeMode, JSC::MicrotaskCallCache*)
+     2.71%  bun-profile           [.] JSC::MicrotaskQueue::drainWithUseCallOnEachMicrotask(JSC::JSGlobalObject*, JSC::VM&, JSC::TopExceptionScope&)
+     2.47%  bun-profile           [.] JSC::MarkedMicrotaskDeque::dequeue()
+     2.31%  bun-profile           [.] std::span<JSC::QueuedTask, 18446744073709551615ul>::subspan(unsigned long, unsigned long) const
+     2.08%  bun-profile           [.] Bun::WebStreams::promiseFulfilledWith(JSC::JSGlobalObject*, JSC::JSValue)
+     2.00%  bun-profile           [.] JSC::call(JSC::JSGlobalObject*, JSC::JSValue, JSC::JSValue, JSC::ArgList const&, WTF::ASCIILiteral)
+     2.00%  bun-profile           [.] JSC::runBunPerformMicrotaskJob(JSC::JSGlobalObject*, JSC::VM&, JSC::InternalMicrotask, unsigned char, JSC::JSValue, JSC::JSValue, JSC::JSValue, JSC::JSValue, JSC::MicrotaskCallCache*)
+     2.00%  bun-profile           [.] WebCore::JSReadRequest::create(JSC::VM&, JSC::Structure*, Bun::WebStreams::ReadRequestKind, JSC::JSValue)
+     2.00%  bun-profile           [.] WebCore::jsReadableStreamDefaultReaderPrototypeFunction_read(JSC::JSGlobalObject*, JSC::CallFrame*)
+     1.76%  bun-profile           [.] JSC::JSPromise::performPromiseThenWithInternalMicrotask(JSC::VM&, JSC::InternalMicrotask, JSC::JSCell*, JSC::JSValue, JSC::JSValue)
+     1.68%  bun-profile           [.] Bun::WebStreams::readableStreamDefaultControllerEnqueue(JSC::JSGlobalObject*, WebCore::JSReadableStreamDefaultController*, JSC::JSValue)
+     1.60%  bun-profile           [.] Bun::WebStreams::readableStreamAddReadRequest(JSC::JSGlobalObject*, WebCore::JSReadableStream*, WebCore::JSReadRequest*)
+     1.60%  bun-profile           [.] JSC::JSRegExpStringIterator::setString(JSC::VM&, JSC::JSValue)
+     1.60%  bun-profile           [.] JSC::runMicrotask(JSC::JSGlobalObject*, JSC::TopExceptionScope&, JSC::VM&, JSC::InternalMicrotask, unsigned char, JSC::JSValue, JSC::JSValue, JSC::JSValue, JSC::JSValue, JSC::MicrotaskCallCache*)
+     1.52%  bun-profile           [.] JSC::JSPromise::resolvePromise(JSC::JSGlobalObject*, JSC::VM&, JSC::JSValue)
+     1.52%  bun-profile           [.] __aarch64_cas1_acq
+     1.44%  bun-profile           [.] JSC::JSPromise::fulfillPromiseWithCell(JSC::VM&, JSC::JSCell*)
+     1.44%  bun-profile           [.] WebCore::jsWebStreamsHandler_onRSDefaultControllerPullFulfilled(JSC::JSGlobalObject*, JSC::CallFrame*)
+     1.36%  bun-profile           [.] WebCore::JSReadRequest::chunkSteps(JSC::JSGlobalObject*, JSC::JSValue)
+     1.36%  bun-profile           [.] WebCore::jsWebStreamsHandler_onDefaultTeeReadChunkMicrotask(JSC::JSGlobalObject*, JSC::CallFrame*)
+     1.28%  bun-profile           [.] Bun::WebStreams::defaultTeePullAlgorithm(JSC::JSGlobalObject*, WebCore::JSStreamTeeState*, unsigned char)
+     1.28%  bun-profile           [.] JSC::JSValue JSC::callMicrotaskGeneric<JSC::JSValue, JSC::JSValue>(JSC::JSGlobalObject*, JSC::JSValue, JSC::JSValue, JSC::JSCell*, WTF::ASCIILiteral, JSC::MicrotaskCallCache*, JSC::JSValue, JSC::JSValue) requires ((std::is_convertible_v<JSC::JSValue, JSC::JSValue, JSC::JSValue>)&&...)
+     1.20%  bun-profile           [.] JSC::runAsyncFunctionResume(JSC::JSGlobalObject*, JSC::VM&, JSC::InternalMicrotask, unsigned char, JSC::JSValue, JSC::JSValue, JSC::JSValue, JSC::JSValue, JSC::MicrotaskCallCache*)
+     1.12%  bun-profile           [.] Bun::WebStreams::StreamQueue<Bun::WebStreams::ValueWithSize>::enqueueValueWithSize(JSC::JSGlobalObject*, JSC::JSCell*, JSC::JSValue, double)
+     1.12%  bun-profile           [.] Bun::WebStreams::readableStreamDefaultReaderRead(JSC::JSGlobalObject*, WebCore::JSReadableStreamDefaultReader*, WebCore::JSReadRequest*)
+     1.04%  bun-profile           [.] Bun::WebStreams::invokeCallbackReturningPromiseFast(JSC::JSGlobalObject*, JSC::JSObject*, JSC::JSValue, JSC::MarkedArgumentBufferWithSize<8ul> const&)
+     0.96%  bun-profile           [.] Bun::WebStreams::readableStreamFulfillReadRequest(JSC::JSGlobalObject*, WebCore::JSReadableStream*, JSC::JSValue, bool)
+     0.88%  bun-profile           [.] JSC::createIteratorResultObject(JSC::JSGlobalObject*, JSC::JSValue, bool)
+     0.88%  bun-profile           [.] WebCore::jsReadableStreamDefaultControllerPrototypeFunction_enqueue(JSC::JSGlobalObject*, JSC::CallFrame*)
+     0.80%  bun-profile           [.] JSC::MarkedVectorBase::removeFromMarkSetAndDeallocateBuffer()
+     0.72%  bun-profile           [.] JSC::LazyProperty<JSC::JSGlobalObject, JSC::JSFunction>::getInitializedOnMainThread(JSC::JSGlobalObject const*) const
+     0.72%  bun-profile           [.] JSC::asyncFunctionArrangeAwaitResume(JSC::JSGlobalObject*, JSC::VM&, JSC::JSAsyncFunctionGenerator*, JSC::JSValue)
+     0.72%  bun-profile           [.] JSC::isDefinitelyNonThenable(JSC::JSObject*, JSC::JSGlobalObject*)
+     0.72%  bun-profile           [.] WTF::Deque<JSC::QueuedTask, 0ul>::first()
+     0.64%  [kernel.kallsyms]     [k] vp_notify
+     0.64%  bun-profile           [.] __aarch64_cas1_rel
+     0.64%  bun-profile           [.] void* JSC::allocateCell<JSC::JSAsyncFunctionGenerator>(JSC::VM&, unsigned long)
+     0.64%  ld-musl-aarch64.so.1  [.] memset
+     0.56%  [JIT] tid 102         [.] JSC-FTL:_pull#BacFsG
+     0.56%  bun-profile           [.] vmEntryToJavaScript
+     0.48%  bun-profile           [.] JSC::JSPromise::setInlineMicrotaskReaction(JSC::VM&, JSC::InternalMicrotask, JSC::JSCell*, JSC::JSValue, unsigned short)
+     0.48%  bun-profile           [.] __aarch64_ldadd4_relax
+     0.48%  bun-profile           [.] vmEntryToJavaScriptWith4Arguments
+     0.40%  bun-profile           [.] __aarch64_ldadd4_acq_rel
+     0.32%  [kernel.kallsyms]     [k] rcu_core_si
+     0.32%  bun-profile           [.] JSC::JSCellButterfly::allocationSize(WTF::Checked<unsigned long, WTF::CrashOnOverflow>)
+     0.32%  bun-profile           [.] WebCore::JSReadableStreamDefaultController::dequeueChunkForRead(JSC::JSGlobalObject*)
+     0.32%  bun-profile           [.] WebCore::JSReadableStreamDefaultController::pullSteps(JSC::JSGlobalObject*, WebCore::JSReadRequest*)
+     0.32%  bun-profile           [.] llint_call_javascript
+     0.32%  bun-profile           [.] memset@plt
+     0.24%  bun-profile           [.] Bun::WebStreams::StreamAsyncContextScope::StreamAsyncContextScope(JSC::JSGlobalObject*, WebCore::JSReadableStream*)
+     0.24%  bun-profile           [.] WTF::Deque<JSC::QueuedTask, 0ul>::uncheckedAppend(JSC::QueuedTask&&)
+     0.16%  [JIT] tid 102         [.] JSC-DFG:_pull#BacFsG
+     0.16%  [JIT] tid 102         [.] JSC-FTL:_pull#BacFsG
+     0.16%  [kernel.kallsyms]     [k] handle_softirqs
+     0.16%  [kernel.kallsyms]     [k] try_to_wake_up
+     0.16%  [vdso]                [.] 0x00000000000006ac
+     0.16%  bun-profile           [.] AsyncContextScope::~AsyncContextScope()
+     0.16%  bun-profile           [.] JSC::JSFunction::getCallData(JSC::JSCell*)
+     0.16%  bun-profile           [.] JSC::MarkedBlock::Handle::stopAllocating(JSC::FreeList const&, JSC::MarkedBlock::Handle::StopAllocatingMode)
+     0.08%  [JIT] tid 102         [.] JSC-DFG:_drain#D4Sxpv
+     0.08%  [JIT] tid 102         [.] JSC-DFG:_drain#D4Sxpv
+     0.08%  [JIT] tid 102         [.] JSC-DFG:_pull#BacFsG
+     0.08%  [kernel.kallsyms]     [k] __mem_cgroup_charge
+     0.08%  [kernel.kallsyms]     [k] blk_cgroup_congested
+     0.08%  [kernel.kallsyms]     [k] build_open_flags
+     0.08%  [kernel.kallsyms]     [k] do_page_fault
+     0.08%  [kernel.kallsyms]     [k] down_read_trylock
+     0.08%  [kernel.kallsyms]     [k] dynamic_might_resched
+     0.08%  [kernel.kallsyms]     [k] el0_da
+     0.08%  [kernel.kallsyms]     [k] folio_add_lru
+     0.08%  [kernel.kallsyms]     [k] free_unref_page_commit
+     0.08%  [kernel.kallsyms]     [k] ksm_add_vma
+     0.08%  [kernel.kallsyms]     [k] next_uptodate_folio
+     0.08%  [kernel.kallsyms]     [k] ovl_inode_upper
+     0.08%  [kernel.kallsyms]     [k] rmqueue
+     0.08%  [kernel.kallsyms]     [k] sanitize_fault_flags
+     0.08%  [kernel.kallsyms]     [k] sg_init_table
+     0.08%  [kernel.kallsyms]     [k] should_fail_alloc_page
+     0.08%  [kernel.kallsyms]     [k] virtio_fs_enqueue_req
+     0.08%  [kernel.kallsyms]     [k] virtqueue_kick_prepare
+     0.08%  bun-profile           [.] JSC::B3::(anonymous namespace)::CSE::processMemoryAfterClobber(JSC::B3::MemoryValue*)
+     0.08%  bun-profile           [.] JSC::B3::(anonymous namespace)::ReduceStrength::reduceValueStrength()
+     0.08%  bun-profile           [.] JSC::B3::Air::(anonymous namespace)::StackSlotActions::StackSlotActions(JSC::B3::Air::Code&, bool)
+     0.08%  bun-profile           [.] JSC::B3::Air::Inst::moveArgsFrom(JSC::B3::Air::Inst&)
+     0.08%  bun-profile           [.] JSC::B3::SparseCollection<JSC::DFG::Node>::packIndices()
+     0.08%  bun-profile           [.] JSC::BytecodeGenerator::addConstant(WTF::UniquedStringImpl*)
+     0.08%  bun-profile           [.] JSC::DFG::(anonymous namespace)::IntegerRangeOptimizationPhase::setOneSide(WTF::HashMap<JSC::DFG::NodeFlowProjection, WTF::Vector<JSC::DFG::(anonymous namespace)::Relationship, 0ul, WTF::CrashOnOverflow, 16ul, WTF::FastMalloc>, WTF::DefaultHash<JSC::DFG::NodeFlowProjection>, WTF::HashTraits<JSC::DFG::NodeFlowProjection>, WTF::HashTraits<WTF::Vector<JSC::DFG::(anonymous namespace)::Relationship, 0ul, WTF::CrashOnOverflow, 16ul, WTF::FastMalloc> >, WTF::HashTableTraits, WTF::FastMalloc>&, JSC::DFG::(anonymous namespace)::Relationship, unsigned int)
+     0.08%  bun-profile           [.] JSC::DFG::SpeculativeJIT::compile(JSC::DFG::Node*)
+     0.08%  bun-profile           [.] JSC::FunctionMetadataNode::~FunctionMetadataNode()
+     0.08%  bun-profile           [.] JSC::MarkedBlock::Handle::isLiveCell(unsigned int, unsigned int, bool, void const*)
+     0.08%  bun-profile           [.] JSC::MarkedBlock::Handle::sweep(JSC::FreeList*)
+     0.08%  bun-profile           [.] JSC::RecordedStatuses::addGetByStatus(JSC::CodeOrigin const&, JSC::GetByStatus const&)
