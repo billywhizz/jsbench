@@ -1,0 +1,100 @@
+     8.24%  [JIT] tid 85          [.] JS:*controller.<computed>.pullFulfilled webstreams/lib/webstreams.js:12826:44
+     7.89%  [JIT] tid 85          [.] JS:*'read webstreams/lib/webstreams.js:11459:11
+     4.46%  [JIT] tid 85          [.] JS:*'readableStreamDefaultControllerPull webstreams/lib/webstreams.js:12816:49
+     4.33%  lo-webstreams-prof    [.] Builtins_RunMicrotasks
+     4.19%  [JIT] tid 85          [.] JS:*'drain webstreams/scenarios.js:68:24
+     3.80%  [JIT] tid 85          [.] JS:*forwardChunk webstreams/lib/webstreams.js:12142:28
+     3.46%  lo-webstreams-prof    [.] Builtins_FulfillPromise
+     3.20%  lo-webstreams-prof    [.] Builtins_ResolvePromise
+     3.09%  [JIT] tid 85          [.] JS:*'readableStreamFulfillReadRequest webstreams/lib/webstreams.js:12534:46
+     3.07%  [JIT] tid 85          [.] JS:*'drain webstreams/scenarios.js:68:24
+     3.03%  lo-webstreams-prof    [.] Builtins_CallFunction_ReceiverIsNullOrUndefined
+     3.01%  lo-webstreams-prof    [.] Builtins_RecordWriteSaveFP
+     2.88%  lo-webstreams-prof    [.] Builtins_NewPromiseCapability
+     2.84%  [JIT] tid 85          [.] JS:*pullAlgorithm webstreams/lib/webstreams.js:12157:29
+     2.84%  lo-webstreams-prof    [.] Builtins_PerformPromiseThen
+     2.79%  lo-webstreams-prof    [.] Builtins_AsyncFunctionAwait
+     2.69%  [JIT] tid 85          [.] JS:*'readableStreamDefaultReaderRead webstreams/lib/webstreams.js:12707:45
+     2.25%  [JIT] tid 85          [.] JS:*'readableStreamDefaultControllerEnqueue webstreams/lib/webstreams.js:12750:52
+     2.23%  [JIT] tid 85          [.] JS:*controller.<computed>.pullFulfilled webstreams/lib/webstreams.js:12826:44
+     2.21%  lo-webstreams-prof    [.] Builtins_EnqueueMicrotask
+     2.11%  lo-webstreams-prof    [.] Builtins_RecordWriteIgnoreFP
+     1.98%  lo-webstreams-prof    [.] Builtins_ResumeGeneratorTrampoline
+     1.85%  lo-webstreams-prof    [.] Builtins_CallFunction_ReceiverIsNotNullOrUndefined
+     1.56%  lo-webstreams-prof    [.] Builtins_PromisePrototypeThen
+     1.49%  [JIT] tid 85          [.] JS:*'readableStreamDefaultControllerEnqueue webstreams/lib/webstreams.js:12750:52
+     1.45%  lo-webstreams-prof    [.] Builtins_PromiseWithResolvers
+     1.42%  lo-webstreams-prof    [.] Builtins_CEntry_Return1_ArgvOnStack_NoBuiltinExit
+     1.22%  lo-webstreams-prof    [.] Builtins_PromiseCapabilityDefaultResolve
+     1.15%  lo-webstreams-prof    [.] Builtins_PromiseFulfillReactionJob
+     1.10%  [JIT] tid 85          [.] JS:*'readableStreamDefaultControllerShouldCallPull webstreams/lib/webstreams.js:12800:59
+     1.04%  lo-webstreams-prof    [.] v8::internal::Isolate::CountUsage(v8::Isolate::UseCounterFeature)
+     1.02%  lo-webstreams-prof    [.] Builtins_AsyncFunctionAwaitResolveClosure
+     0.92%  [JIT] tid 85          [.] JS:*pull webstreams/scenarios.js:36:12
+     0.78%  lo-webstreams-prof    [.] Builtins_Call_ReceiverIsNullOrUndefined
+     0.69%  [JIT] tid 85          [.] JS:*'forwardChunk webstreams/lib/webstreams.js:12142:28
+     0.66%  [JIT] tid 85          [.] JS:* webstreams/lib/webstreams.js:14070:14
+     0.63%  lo-webstreams-prof    [.] v8::internal::Runtime_IncrementUseCounter(int, unsigned long*, v8::internal::Isolate*)
+     0.54%  [JIT] tid 85          [.] JS:*'readableStreamDefaultControllerPull webstreams/lib/webstreams.js:12816:49
+     0.53%  [JIT] tid 85          [.] JS:*'pullAlgorithm webstreams/lib/webstreams.js:12157:29
+     0.47%  lo-webstreams-prof    [.] Builtins_Call_ReceiverIsNotNullOrUndefined
+     0.32%  [JIT] tid 85          [.] JS:*' webstreams/lib/webstreams.js:14070:14
+     0.29%  lo-webstreams-prof    [.] Builtins_CallFunction_ReceiverIsAny
+     0.23%  [JIT] tid 85          [.] JS:*'dequeueValue webstreams/lib/webstreams.js:14041:26
+     0.23%  [kernel.kallsyms]     [k] try_to_wake_up
+     0.16%  [vdso]                [.] 0x00000000000006ac
+     0.09%  [kernel.kallsyms]     [k] el0_svc
+     0.08%  lo-webstreams-prof    [.] Builtins_Call_ReceiverIsAny
+     0.08%  lo-webstreams-prof    [.] Builtins_LoadICGenericBaseline
+     0.07%  lo-webstreams-prof    [.] v8::internal::compiler::GraphReducer::ReduceTop()
+     0.05%  ld-musl-aarch64.so.1  [.] memcpy
+     0.05%  ld-musl-aarch64.so.1  [.] 0x0000000000018268
+     0.04%  lo-webstreams-prof    [.] v8::internal::AstValueFactory::GetString(unsigned int, bool, v8::base::Vector<unsigned char const>)
+     0.04%  lo-webstreams-prof    [.] v8::internal::RootScavengeVisitor::VisitRootPointer(v8::internal::Root, char const*, v8::internal::FullObjectSlot)
+     0.04%  lo-webstreams-prof    [.] v8::internal::Scanner::Next()
+     0.04%  lo-webstreams-prof    [.] v8::internal::TransitionsAccessor::InsertHelper(v8::internal::Isolate*, v8::internal::DirectHandle<v8::internal::Map>, v8::internal::DirectHandle<v8::internal::Name>, v8::internal::DirectHandle<v8::internal::Map>, v8::internal::TransitionKindFlag)
+     0.04%  lo-webstreams-prof    [.] v8::internal::compiler::LinearScanAllocator::ForwardStateTo(v8::internal::compiler::LifetimePosition)
+     0.03%  [JIT] tid 85          [.] JS:+'drain webstreams/scenarios.js:68:24
+     0.03%  [JIT] tid 85          [.] JS:+'readableStreamDefaultControllerShouldCallPull webstreams/lib/webstreams.js:12800:59
+     0.03%  [JIT] tid 85          [.] JS:+'readableStreamFulfillReadRequest webstreams/lib/webstreams.js:12534:46
+     0.03%  [kernel.kallsyms]     [k] __pi_clear_page
+     0.03%  [kernel.kallsyms]     [k] finish_task_switch.isra.0
+     0.03%  lo-webstreams-prof    [.] Builtins_StoreIC
+     0.03%  lo-webstreams-prof    [.] Builtins_SuspendGeneratorBaseline
+     0.03%  lo-webstreams-prof    [.] absl::Mutex::lock()
+     0.03%  lo-webstreams-prof    [.] heap::base::SlotCallbackResult v8::internal::Scavenger::ScavengeObject<v8::internal::CompressedHeapObjectSlot>(v8::internal::CompressedHeapObjectSlot, v8::internal::Tagged<v8::internal::HeapObject>)
+     0.03%  lo-webstreams-prof    [.] v8::internal::AstRawString::Equal(v8::internal::AstRawString const*, v8::internal::AstRawString const*)
+     0.03%  lo-webstreams-prof    [.] v8::internal::Handle<v8::internal::Union<v8::internal::JSBoundFunction, v8::internal::JSFunction, v8::internal::JSObject, v8::internal::JSProxy, v8::internal::JSWrappedFunction> > v8::internal::compiler::JSHeapBroker::CanonicalPersistentHandle<v8::internal::Union<v8::internal::JSBoundFunction, v8::internal::JSFunction, v8::internal::JSObject, v8::internal::JSProxy, v8::internal::JSWrappedFunction> >(v8::internal::Tagged<v8::internal::Union<v8::internal::JSBoundFunction, v8::internal::JSFunction, v8::internal::JSObject, v8::internal::JSProxy, v8::internal::JSWrappedFunction> >)
+     0.03%  lo-webstreams-prof    [.] v8::internal::Map::RawCopy(v8::internal::Isolate*, v8::internal::DirectHandle<v8::internal::Map>, int, int)
+     0.03%  lo-webstreams-prof    [.] v8::internal::Scavenger::Process(v8::JobDelegate*)
+     0.03%  lo-webstreams-prof    [.] v8::internal::compiler::GraphTrimmer::TrimGraph()
+     0.03%  lo-webstreams-prof    [.] v8::internal::compiler::Reducer::Reduce(v8::internal::compiler::Node*, v8::internal::compiler::ObserveNodeManager*)
+     0.03%  lo-webstreams-prof    [.] v8::internal::compiler::turboshaft::Operation::Effects() const
+     0.02%  [JIT] tid 85          [.] JS:*'read webstreams/lib/webstreams.js:11459:11
+     0.02%  [JIT] tid 85          [.] JS:*'readableStreamDefaultReaderRead webstreams/lib/webstreams.js:12707:45
+     0.02%  [JIT] tid 85          [.] JS:+'read webstreams/lib/webstreams.js:11459:11
+     0.02%  [JIT] tid 85          [.] JS:+'readableStreamDefaultControllerEnqueue webstreams/lib/webstreams.js:12750:52
+     0.02%  [kernel.kallsyms]     [k] __rcu_read_lock
+     0.02%  [kernel.kallsyms]     [k] folio_add_file_rmap_ptes
+     0.02%  ld-musl-aarch64.so.1  [.] syscall
+     0.02%  ld-musl-aarch64.so.1  [.] 0x000000000001590c
+     0.02%  ld-musl-aarch64.so.1  [.] 0x00000000000165ec
+     0.02%  ld-musl-aarch64.so.1  [.] 0x0000000000055974
+     0.02%  ld-musl-aarch64.so.1  [.] 0x0000000000057fac
+     0.02%  lo-webstreams-prof    [.] Builtins_Add_Generic_Baseline
+     0.02%  lo-webstreams-prof    [.] Builtins_GreaterThan_Generic_Baseline
+     0.02%  lo-webstreams-prof    [.] Builtins_StrictEqual_Generic_Baseline
+     0.02%  lo-webstreams-prof    [.] Builtins_TypedArrayPrototypeByteLength
+     0.02%  lo-webstreams-prof    [.] __aarch64_cas8_acq
+     0.02%  lo-webstreams-prof    [.] absl::Mutex::unlock()
+     0.02%  lo-webstreams-prof    [.] operator delete[](void*, unsigned long)
+     0.02%  lo-webstreams-prof    [.] std::pair<unsigned long, unsigned long> v8::internal::MarkCompactCollector::ProcessMarkingWorklist<(v8::internal::MarkCompactCollector::MarkingWorklistProcessingMode)0>(v8::base::TimeDelta, unsigned long)
+     0.02%  lo-webstreams-prof    [.] v8::base::TemplateHashMapImpl<unsigned long, v8::internal::compiler::ObjectData*, v8::internal::compiler::AddressMatcher, v8::internal::ZoneAllocationPolicy>::Resize()
+     0.02%  lo-webstreams-prof    [.] v8::internal::ClearStaleLeftTrimmedPointerVisitor::VisitRootPointers(v8::internal::Root, char const*, v8::internal::FullObjectSlot, v8::internal::FullObjectSlot)
+     0.02%  lo-webstreams-prof    [.] v8::internal::Heap::GarbageCollectionEpilogue(v8::internal::GarbageCollector)
+     0.02%  lo-webstreams-prof    [.] v8::internal::Heap::OldGenerationConsumedBytes() const
+     0.02%  lo-webstreams-prof    [.] v8::internal::Heap::OnMoveEvent(v8::internal::Tagged<v8::internal::HeapObject>, v8::internal::Tagged<v8::internal::HeapObject>, int)
+     0.02%  lo-webstreams-prof    [.] v8::internal::RememberedSet<(v8::internal::RememberedSetType)0>::CheckPossiblyEmptyBuckets(v8::internal::MutablePage*)
+     0.02%  lo-webstreams-prof    [.] v8::internal::RootScavengeVisitor::VisitRootPointers(v8::internal::Root, char const*, v8::internal::FullObjectSlot, v8::internal::FullObjectSlot)
+     0.02%  lo-webstreams-prof    [.] v8::internal::Scavenger::ScavengePage(v8::internal::MutablePage*)
+     0.02%  lo-webstreams-prof    [.] v8::internal::SemiSpace::AddRangeToActiveSystemPages(unsigned long, unsigned long)

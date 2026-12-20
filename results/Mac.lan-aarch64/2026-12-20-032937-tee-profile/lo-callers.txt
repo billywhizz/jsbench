@@ -1,0 +1,35 @@
+V8 write barrier, slow path (RecordWrite*): 572 of 11181 samples (  5.1%)
+  immediate callers (% of these samples, % of all):
+     28.7%   1.5%  Builtins_ResumeGeneratorTrampoline
+     26.6%   1.4%  JS:*'drain webstreams/scenarios.js:68:24
+     19.4%   1.0%  JS:*'read webstreams/lib/webstreams.js:11459:11
+     12.4%   0.6%  Builtins_RunMicrotasks
+      7.3%   0.4%  JS:*'readableStreamDefaultReaderRead webstreams/lib/webstreams.js:12707:45
+      5.1%   0.3%  Builtins_AsyncFunctionAwaitResolveClosure
+      0.2%   0.0%  JS:+'readableStreamDefaultControllerPullSteps webstreams/lib/webstreams.js:12864:54
+      0.2%   0.0%  JS:+'read webstreams/lib/webstreams.js:11459:11
+      0.2%   0.0%  JS:*'readableStreamAddReadRequest webstreams/lib/webstreams.js:12558:42
+  caller chains (caller <- its caller <- ...):
+     28.7%  Builtins_ResumeGeneratorTrampoline  <-  Builtins_RunMicrotasks  <-  Builtins_JSRunMicrotasksEntry
+     26.6%  JS:*'drain webstreams/scenarios.js:68:24  <-  Builtins_AsyncFunctionAwaitResolveClosure  <-  Builtins_RunMicrotasks
+     19.4%  JS:*'read webstreams/lib/webstreams.js:11459:11  <-  JS:*'drain webstreams/scenarios.js:68:24  <-  Builtins_AsyncFunctionAwaitResolveClosure
+     12.4%  Builtins_RunMicrotasks  <-  Builtins_JSRunMicrotasksEntry  <-  v8::internal::(anonymous namespace)::Invoke(v8::internal::Isolate*, v8::internal::(anonymous namespace)::Invok
+      7.2%  JS:*'readableStreamDefaultReaderRead webstreams/lib/webstreams.js:12707:45  <-  JS:*'drain webstreams/scenarios.js:68:24  <-  Builtins_AsyncFunctionAwaitResolveClosure
+      5.1%  Builtins_AsyncFunctionAwaitResolveClosure  <-  Builtins_RunMicrotasks  <-  Builtins_JSRunMicrotasksEntry
+      0.2%  JS:+'readableStreamDefaultControllerPullSteps webstreams/lib/webstreams.js:12864:54  <-  JS:+'readableStreamDefaultReaderRead webstreams/lib/webstreams.js:12707:45  <-  JS:+'read webstreams/lib/webstreams.js:11459:11
+      0.2%  JS:+'read webstreams/lib/webstreams.js:11459:11  <-  JS:+'drain webstreams/scenarios.js:68:24  <-  Builtins_AsyncFunctionAwaitResolveClosure
+      0.2%  JS:*'readableStreamDefaultReaderRead webstreams/lib/webstreams.js:12707:45  <-  JS:*'read webstreams/lib/webstreams.js:11459:11  <-  JS:+'drain webstreams/scenarios.js:68:24
+      0.2%  JS:*'readableStreamAddReadRequest webstreams/lib/webstreams.js:12558:42  <-  JS:+'readableStreamDefaultControllerPullSteps webstreams/lib/webstreams.js:12864:54  <-  JS:+'readableStreamDefaultReaderRead webstreams/lib/webstreams.js:12707:45
+
+use counter runtime call (Runtime_IncrementUseCounter, CEntry): 345 of 11181 samples (  3.1%)
+  immediate callers (% of these samples, % of all):
+     86.7%   2.7%  Builtins_PromiseWithResolvers
+     10.7%   0.3%  JS:*'read webstreams/lib/webstreams.js:11459:11
+      2.6%   0.1%  JS:*'drain webstreams/scenarios.js:68:24
+  caller chains (caller <- its caller <- ...):
+     67.2%  Builtins_PromiseWithResolvers  <-  JS:*'read webstreams/lib/webstreams.js:11459:11  <-  JS:*'drain webstreams/scenarios.js:68:24
+     18.8%  Builtins_PromiseWithResolvers  <-  JS:*'drain webstreams/scenarios.js:68:24  <-  Builtins_AsyncFunctionAwaitResolveClosure
+     10.7%  JS:*'read webstreams/lib/webstreams.js:11459:11  <-  JS:*'drain webstreams/scenarios.js:68:24  <-  Builtins_AsyncFunctionAwaitResolveClosure
+      2.6%  JS:*'drain webstreams/scenarios.js:68:24  <-  Builtins_AsyncFunctionAwaitResolveClosure  <-  Builtins_RunMicrotasks
+      0.3%  Builtins_PromiseWithResolvers  <-  JS:*'read webstreams/lib/webstreams.js:11459:11  <-  JS:+'drain webstreams/scenarios.js:68:24
+      0.3%  Builtins_PromiseWithResolvers  <-  JS:+'read webstreams/lib/webstreams.js:11459:11  <-  JS:+'drain webstreams/scenarios.js:68:24

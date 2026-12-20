@@ -1,0 +1,5 @@
+    48.13%  bun-profile   [JIT] tid 154       
+    46.15%  bun-profile   bun-profile         
+     3.36%  HelperThread  bun-profile         
+     0.65%  bun-profile   [kernel.kallsyms]   
+     0.55%  bun-profile   ld-musl-aarch64.so.1
