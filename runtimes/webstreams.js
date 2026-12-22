@@ -7,8 +7,9 @@ const args = lo.args.slice(1)
 if (args[0] && args[0].endsWith('webstreams.js')) args.shift() // run unbuilt: lo runtimes/webstreams.js ...
 const [chunks, rounds, filter] = args
 Promise.all([
-  import('webstreams/lib/webstreams.js'), import('webstreams/scenarios.js'), import('common/measure.js')
-]).then(([web, scenarios, m]) => scenarios.run(web.default, lo.getenv('BENCH_LABEL') || 'lo', m.measure, {
+  import('webstreams/lib/webstreams.js'), import('webstreams/scenarios.js'), import('common/measure.js'),
+  import('lib/proc.js') // lo's mem(), for RSS off Linux (common/measure.js use_rss)
+]).then(([web, scenarios, m, proc]) => m.use_rss(proc.mem) || scenarios.run(web.default, lo.getenv('BENCH_LABEL') || 'lo', m.measure, {
   chunks: Number(chunks) || 10000,
   rounds: Number(rounds) || 5,
   filter: filter ? new RegExp(filter) : null,

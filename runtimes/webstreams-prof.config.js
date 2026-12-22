@@ -2,8 +2,8 @@
 // (no -s: lo's and V8's C++ keep their symbols) and with --perf-basic-prof (V8 writes /tmp/perf-<pid>.map, so perf
 // can name JIT code and builtins; it implies V8's --log, sent to one file in /tmp). Same entry, bundle and mimalloc
 // as lo-webstreams. Not for timing runs: the perf map costs a little. Build: scripts/build-runtime.sh webstreams-prof.
-const bindings = ['core', 'system', { epoll: ['linux'] }, { kevents: ['mac'] }]
-const libs = ['lib/loop.js', 'lib/timer.js', 'common/measure.js', 'webstreams/scenarios.js', 'webstreams/lib/webstreams.js']
+const bindings = ['core', 'system', { epoll: ['linux'] }, { kevents: ['mac'] }, { mach: ['mac'] }] // mach: RSS on macOS (common/measure.js)
+const libs = ['lib/loop.js', 'lib/timer.js', 'lib/proc.js', 'common/measure.js', 'webstreams/scenarios.js', 'webstreams/lib/webstreams.js']
 const embeds = []
 const target = 'lo-webstreams-prof'
 const index = 'runtimes/webstreams.js'

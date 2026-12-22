@@ -2,12 +2,19 @@
 // - CPU: getrusage(RUSAGE_SELF) user and system time, microsecond resolution (node and bun: process.cpuUsage(), which
 //   is getrusage; lo: lo.core.getrusage), as a percentage of the wall time between start() and end(): 100 = one core
 //   busy the whole time, more when GC or compiler threads run alongside
-// - RSS: resident set size at end() (node and bun: process.memoryUsage().rss; lo: /proc/self/statm on Linux, 0
-//   elsewhere)
+// - RSS: resident set size at end() (node and bun: process.memoryUsage().rss; lo: /proc/self/statm on Linux,
+//   elsewhere lo's lib/proc.js mem() when the runtime entry passes it with use_rss(), e.g. task_info on macOS)
 //
 //   const m = measure.start()   ...   const { usr, sys, total, rss, elapsed } = m.end()
 //
 // No other side effects: nothing is added to globalThis.
+
+// lo off Linux (macOS, Windows): the lo runtime entry passes lo's own lib/proc.js mem() here (use_rss), the same
+// function lo's lib/bench.js reports (macOS: task_info(TASK_BASIC_INFO) through the mach binding). measure.js can't
+// import it itself: this file also runs on node and bun. On Linux, lo keeps /proc/self/statm with the real page size
+// (lib/proc.js assumes 4 KiB pages).
+let lo_rss = null
+export function use_rss (fn) { lo_rss = fn }
 
 function lo_measure () {
   const { getrusage, RUSAGE_SELF, sysconf, _SC_PAGESIZE, open, pread, close, O_RDONLY } = lo.core
@@ -24,7 +31,7 @@ function lo_measure () {
       }
     },
     rss () {
-      if (lo.core.os !== 'linux') return 0
+      if (lo.core.os !== 'linux') return lo_rss ? lo_rss() : 0
       const fd = open('/proc/self/statm', O_RDONLY)
       if (fd < 0) return 0
       const n = pread(fd, buf.ptr, buf.length, 0)

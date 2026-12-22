@@ -2,8 +2,8 @@
 // variants (experiments/tee-microtask/patch.sh: qm and pwr, chosen at run time by WEBSTREAMS_VARIANT). Everything
 // else, mimalloc included, is the same as lo-webstreams. Build: experiments/tee-microtask/patch.sh, then
 // scripts/build-runtime.sh webstreams-qm.
-const bindings = ['core', 'system', { epoll: ['linux'] }, { kevents: ['mac'] }]
-const libs = ['lib/loop.js', 'lib/timer.js', 'common/measure.js', 'webstreams/scenarios.js', 'experiments/tee-microtask/webstreams-qm.js', 'experiments/tee-microtask/webstreams-pwr.js']
+const bindings = ['core', 'system', { epoll: ['linux'] }, { kevents: ['mac'] }, { mach: ['mac'] }] // mach: RSS on macOS (common/measure.js)
+const libs = ['lib/loop.js', 'lib/timer.js', 'lib/proc.js', 'common/measure.js', 'webstreams/scenarios.js', 'experiments/tee-microtask/webstreams-qm.js', 'experiments/tee-microtask/webstreams-pwr.js']
 const embeds = []
 const target = 'lo-webstreams-qm'
 const index = 'experiments/tee-microtask/entry.js'

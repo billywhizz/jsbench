@@ -3,8 +3,8 @@
 // libs. LO_BUN_MALLOC_PATH is bin/libbun_malloc.a (scripts/build-bun-malloc.sh) as an absolute path, which
 // scripts/build-runtime.sh supplies (lo links from LO_HOME).
 //   scripts/build-bun-malloc.sh && scripts/build-runtime.sh webstreams-bm
-const bindings = ['core', 'system', { epoll: ['linux'] }, { kevents: ['mac'] }]
-const libs = ['lib/loop.js', 'lib/timer.js', 'common/measure.js', 'webstreams/scenarios.js', 'webstreams/lib/webstreams.js']
+const bindings = ['core', 'system', { epoll: ['linux'] }, { kevents: ['mac'] }, { mach: ['mac'] }] // mach: RSS on macOS (common/measure.js)
+const libs = ['lib/loop.js', 'lib/timer.js', 'lib/proc.js', 'common/measure.js', 'webstreams/scenarios.js', 'webstreams/lib/webstreams.js']
 const embeds = []
 const target = 'lo-webstreams-bm'
 const index = 'runtimes/webstreams.js'
