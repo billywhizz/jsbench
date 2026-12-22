@@ -89,6 +89,31 @@ variants against lo across all scenarios. It writes
 `results/<host>-<arch>/<date>-<time>-tee-microtask/` (`env.txt`, `run.log`, `summary.txt`). The summary gives medians
 and per-pass ratios. Compare ratios within a pass: a machine's speed can drift over a run.
 
+## Native macOS run (no Docker)
+
+`mac-native.mjs` runs the same comparison directly on macOS. lo is built twice against a locally built V8 16.0,
+without and with the use-counter patch (`repos/v8 patches/16.0-use-counter-skip-without-callback.patch`), and
+compared with bun and bun AOT:
+
+```sh
+node experiments/tee-microtask/mac-native.mjs        # expects ../v8 (just-js/v8) and ../lo checkouts; --v8/--lo to override
+```
+
+- **V8:** if the v8 checkout has no saved monoliths yet, the script builds them first with that checkout's
+  `tools/use-counter-mac.js --builds-only`.
+- **lo:** it copies the lo checkout (no `.git`, `v8/` or build outputs) to `.build/native/lo-{base,patched}`, puts
+  that V8's monolith and patched headers in `v8/`, and runs `make lo`. Then `scripts/build-runtime.sh webstreams`
+  builds `bin/lo-webstreams-v8{base,patched}`.
+- **bun:** `bun compile` builds `bin/bench-bun-aot-native`.
+- **The benchmark:** `run.sh` with `CONFIGS="lo lo-v8p bun bun-aot"` (lo = V8 without the patch, lo v8p = with it).
+  Results go to `results/<host>-native-arm64/<date>-<time>-tee-microtask/`, the log to
+  `.build/native/mac-native.log`.
+- **Caveats:**
+  - lo has no mimalloc here (macOS's malloc), so lo vs bun on the allocating rows isn't comparable with the Docker
+    runs; lo vs lo v8p is.
+  - lo's Makefile pins V8 15.9, but it compiles against 16.0 (`lo.cc`, `main.cc`, `core` and `system` were checked
+    against the 16.0 headers with lo's own header patch applied, 2026-12-22). `kevents` (macOS only) wasn't checked.
+
 ## Profiling
 
 `profile.sh` profiles `tee + drain both` with perf (cpu-clock, frame-pointer call graphs), one process at a time:
@@ -253,6 +278,38 @@ otherwise it copies each profiled binary into `~/.debug`, ~355 MB for `bun-profi
     figures under perf are slightly pessimistic.
   - **Next, no V8 build needed:** replace the bundle's `PromiseWithResolvers` primordial with a JavaScript
     `new Promise` executor on lo, to measure the use-counter call against the closure allocations.
+- **2026-12-20, arm64, `lo pwr` on all scenarios** (`results/Mac.lan-aarch64/2026-12-20-160042-tee-microtask/`,
+  1,000,000 chunks, 5 rounds, 5 passes). `lo pwr` / `lo`, median of per-pass ratios:
+  - tee +9.0% (1.040-1.116, every pass) and read() loop +6.1% (1.000-1.085): the scenarios where `read()` waits on
+    each chunk, and so creates a `DefaultReadRequest` → `PromiseWithResolvers()`.
+  - pipeTo, pipeThrough, for await and the fresh rows: 0.99-1.02 (noise). `pipeTo` reads through internal read
+    requests.
+  - bytes: default reader 0.972 and BYOB 0.960 (every pass below 1): the JavaScript version loses there. Not
+    explained.
+  - **Why tee gains more than the use-counter share (~3%), a hypothesis:** the primordial is a bound builtin
+    (`Promise.withResolvers.bind(Promise)`), which TurboFan can't inline. A plain function with
+    `new Promise(executor)` can be inlined at each call site. A profile of `lo pwr` would show it.
+  - **So:** replacing the primordial isn't a win everywhere. Dropping V8's unconditional use-counter call (PLAN 188)
+    is the clean fix.
+  - **Side finding, a hypothesis:** in this all-scenario run lo's tee is 0.58x bun, against 0.70x in the tee-only
+    runs (the full benchmark run had 0.61x).
+    - bun's tee drops ~5% between the two kinds of run, lo's ~22%.
+    - Likely cause: each configuration runs every scenario in one process, so Node's shared stream functions have
+      polymorphic type feedback by the time tee runs, and TurboFan's code is slower. bun's C++ doesn't depend on
+      that.
+    - The test: tee alone against tee after the other scenarios, in one process.
+- **2026-12-22, arm64, `lo pwr` repeated** (`results/Mac.lan-aarch64/2026-12-22-024149-tee-microtask/`, same
+  settings; lo on its released V8, not the use-counter patch). `lo pwr` / `lo`:
+  - tee 1.097 (1.002-1.249) and read() loop 1.084 (1.044-1.097): the gains replicate.
+  - pipeThrough 1.065 and for await 1.044, positive but their ranges cross 1.0.
+  - bytes default 1.000 and BYOB 0.982 (0.958-1.072): the first run's byte-stream loss doesn't clearly replicate.
+  - **Drift across passes, an open question:** lo slows from pass to pass while bun doesn't, although each pass is
+    a fresh process.
+    - read() loop: lo 7.61 → 6.73 M/s (−12%), lo pwr −8%, bun 10.66 → 10.46 (−2%). tee: lo 2.30 → 2.11, bun flat.
+    - Per-pass ratios between lo variants are unaffected, but lo/bun drifts (read loop 0.71 in pass 1, 0.64 in
+      pass 5).
+    - Candidates: thermal throttling (lo keeps a second core busy with V8's background threads), or the colima VM.
+    - The test: lo alone, many runs in a row. Check before publishing Mac lo-vs-bun numbers.
 - **Conclusion:** on both architectures, queueing tee's microtask without a promise makes Node's JavaScript tee
   slower on V8, not faster. The throwaway promise isn't where the gap to bun comes from. The gap is about 100 ns per
   chunk on arm64. Next: a CPU profile of lo against bun on this scenario on arm64.

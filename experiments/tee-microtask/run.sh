@@ -6,6 +6,8 @@
 #             V8's builtin (which calls into C++ on every call to bump a use counter)
 #   lo-qm     WEBSTREAMS_VARIANT=qm: tee's chunk-steps microtask via queueMicrotask = lo.nextTick (V8's C++ API)
 #   lo-qm-v8  the same with --enable-queue-microtask: V8 15.9's experimental native queueMicrotask builtin
+#   lo-v8p    LO_V8P_BIN: the lo runtime built against a patched V8 (mac-native.mjs: the use-counter patch), label
+#             "lo v8p"; compare with lo built against the same V8 without it (LO_BIN)
 #   bun bun-aot  bun's native Web Streams, JIT and bin/bench-bun-aot
 #
 #   experiments/tee-microtask/run.sh [chunks] [rounds] [passes]        (defaults 200000 5 5)
@@ -17,7 +19,7 @@
 # nice -20 where allowed; a cgroup memory limit outside containers (scripts/limit.sh).
 cd "$(dirname "$0")/../.."
 CHUNKS=${1:-200000} ROUNDS=${2:-5} PASSES=${3:-5}
-LO_BIN=${LO_BIN:-bin/lo-webstreams} LO_QM_BIN=${LO_QM_BIN:-bin/lo-webstreams-qm}
+LO_BIN=${LO_BIN:-bin/lo-webstreams} LO_QM_BIN=${LO_QM_BIN:-bin/lo-webstreams-qm} LO_V8P_BIN=${LO_V8P_BIN:-}
 BUN=${BUN:-bun} AOT=${AOT:-bin/bench-bun-aot}
 CONFIGS=${CONFIGS:-"lo lo-pwr bun bun-aot"}
 SCENARIO=${SCENARIO:-.}
@@ -35,9 +37,14 @@ if [ ! -f /.dockerenv ] && [ -w /sys/fs/cgroup/cgroup.subtree_control ]; then
 else
   limited () { "$@"; }
 fi
-for b in "$LO_BIN" "$LO_QM_BIN" "$AOT"; do
-  [ -x "$b" ] || { echo "missing $b (see experiments/tee-microtask/README.md)" >&2; exit 1; }
+# check only the binaries the chosen configurations use
+for c in $CONFIGS; do
+  case $c in
+    lo) b=$LO_BIN ;; lo-pwr|lo-qm|lo-qm-v8) b=$LO_QM_BIN ;; lo-v8p) b=$LO_V8P_BIN ;; bun-aot) b=$AOT ;; *) continue ;;
+  esac
+  [ -n "$b" ] && [ -x "$b" ] || { echo "missing binary for $c: '$b' (see experiments/tee-microtask/README.md)" >&2; exit 1; }
 done
+case " $CONFIGS " in *" bun "*) command -v "$BUN" > /dev/null 2>&1 || { echo "no $BUN on PATH" >&2; exit 1; } ;; esac
 
 run_config () {
   case $1 in
@@ -46,6 +53,7 @@ run_config () {
     lo-qm) limited $PIN env WEBSTREAMS_VARIANT=qm BENCH_LABEL="lo qm" "$LO_QM_BIN" $CHUNKS $ROUNDS "$SCENARIO" ;;
     lo-qm-v8) limited $PIN env WEBSTREAMS_VARIANT=qm BENCH_LABEL="lo qm-v8" "$LO_QM_BIN" --enable-queue-microtask \
       $CHUNKS $ROUNDS "$SCENARIO" ;;
+    lo-v8p) limited $PIN env BENCH_LABEL="lo v8p" "$LO_V8P_BIN" $CHUNKS $ROUNDS "$SCENARIO" ;;
     bun) limited $PIN "$BUN" webstreams/bench.mjs $CHUNKS $ROUNDS "$SCENARIO" ;;
     bun-aot) limited $PIN env BENCH_LABEL=bun-aot "$AOT" $CHUNKS $ROUNDS "$SCENARIO" ;;
     *) echo "# unknown configuration $1" ;;
