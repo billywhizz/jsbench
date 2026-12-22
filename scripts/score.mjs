@@ -30,8 +30,9 @@ const log = args.find(a => !a.startsWith('--')) || newest_log()
 // [name in the log, column label]
 // every configuration scripts/run.sh knows; the tables show only those present in the log
 let CFGS = [
-  ['lo', 'lo'], ['lo+bm', 'lo+bm'], ['node', 'node'], ['node+mi', 'node+mi'], ['node+bm', 'node+bm'],
-  ['node+mi node26', 'node26'], ['node+bm node26', 'n26+bm'],
+  ['lo', 'lo'], ['lo+bm', 'lo+bm'], ['lo pwr', 'lo pwr'], ['lo v8p', 'lo v8p'],
+  ['node', 'node'], ['node+mi', 'node+mi'], ['node+bm', 'node+bm'],
+  ['node+mi node26', 'node26'], ['node node26', 'n26-sys'], ['node+bm node26', 'n26+bm'],
   ['bun', 'bun'], ['bun-aot', 'bun-aot'], ['bun-ts', 'bun-ts'], ['bun node26', 'bun26']
 ]
 const SCEN = [
@@ -161,7 +162,9 @@ function score_table (key, value_of) {
 
 const pick = median_mode ? 'median' : 'best'
 const legend = 'node: musl malloc · +mi: mimalloc preloaded · +bm: bun\'s allocator (bun_malloc), linked or preloaded\n' +
-  'node26, n26+bm, bun26: node+mi, node+bm and bun running lo\'s bundle of Node 26\'s Web Streams'
+  'node26, n26+bm, bun26: node+mi, node+bm and bun running lo\'s bundle of Node 26\'s Web Streams\n' +
+  'n26-sys: node running that bundle on the system allocator (macOS native runs) · lo pwr, lo v8p: ' +
+  'experiments/tee-microtask variants'
 
 title(`Web Streams: peak throughput, % of the fastest in each scenario`,
   `${pick} of ${passes} passes; chunks/s (64 KiB chunks) or MiB/s; RSS rows: lower is better, 100 = least memory`)

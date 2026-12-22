@@ -82,10 +82,23 @@ logs, environment records, generated tables, the noise per row and every ratio q
   - V8 frees ArrayBuffer memory only after a GC, and mimalloc keeps freed pages.
 
   Throughput is the key metric here, but the RSS rows stay in every table.
-- **bun AOT matches bun's JIT on the stream machinery and beats it where chunks allocate:** 1.05-1.26x on x86,
-  1.22-1.80x on arm64. bun's JIT build spends 11-16% of its CPU in the kernel on the byte streams, against 1-6% for
-  AOT. That points at the executable's runtime setup rather than AOT code generation, but it isn't explained. Typed
-  TypeScript makes no difference.
+- **bun AOT compiles only the JavaScript around bun's streams,** which are C++ in the runtime in both builds, so
+  this benchmark gives AOT little to work on. It's slower than bun's JIT on the read loop and faster on the allocating
+  rows:
+  - **The read loop:** the JIT is 12-15% faster (Mac, three runs since 2026-12-20; x86 laptop). The harness
+    destructures `{ done, value }` from a result object created in C++, reads `byteLength` from a chunk that comes
+    back through C++, and calls `enqueue` on a controller created in C++. **Types can't vouch for values passed in
+    from native code:** the AOT compiler can't prove those objects' shapes, so it looks the properties up at run
+    time. bun's AOT docs warn that untyped code "can run slower than under the JIT". JSC's JIT sees the real shapes
+    as the code runs and compiles them to a few instructions.
+  - **Typed TypeScript makes no difference** (`bun-ts` matches `bun-aot`), for the same reason: the hot values come
+    from native code.
+  - **Byte streams and fresh buffers:** AOT is 1.05-1.26x faster on x86 and 1.22-1.80x on arm64. bun's JIT build
+    spends 11-16% of its CPU in the kernel on the byte streams, against 1-6% for AOT, which points at the
+    executable's runtime setup (allocator, GC, or AOT keeping short-lived objects off the heap) rather than code
+    generation. Not explained yet.
+  - **AOT against lo** compares two stream implementations (bun's C++ against Node's JavaScript on V8), not AOT
+    against JIT. AOT against JIT is bun-aot against bun.
 - **node on musl's malloc** (Alpine's default) reaches 8-15% of the best on the allocating rows, against ~70% with
   mimalloc. It isn't representative of node on glibc.
 

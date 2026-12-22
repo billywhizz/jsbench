@@ -3,16 +3,20 @@
 // ratio within one pass is robust to drift across passes).
 //   node experiments/tee-microtask/summary.mjs <run.log>
 import { readFileSync } from 'node:fs'
+// every label run.sh (and the harness) prints, longest first, so "lo pwr" isn't read as "lo" and "node+mi node26"
+// (which overflows the 13-character label column) isn't cut short
+const LABELS = ['node+mi node26', 'node+bm node26', 'node node26', 'bun node26', 'lo qm-v8', 'lo pwr', 'lo v8p',
+  'lo qm', 'lo+bm', 'bun-aot', 'bun-ts', 'node+mi', 'node+bm', 'node', 'bun', 'lo']
 const passes = [] // passes[i][scenario][label] = rate
-let unit = {}
+const unit = {}
 for (const line of readFileSync(process.argv[2], 'utf8').split('\n')) {
   if (line.startsWith('--- pass')) { passes.push({}); continue }
-  // label column (13 characters), scenario name, rate, unit
-  const m = line.match(/^(.{13})(.+?)\s{2,}(\d+) (chunks\/s|MiB\/s)/)
-  if (!m || !passes.length) continue
-  const label = m[1].trim(), scen = m[2].trim()
-  ;(passes.at(-1)[scen] ??= {})[label] = Number(m[3])
-  unit[scen] = m[4]
+  const label = LABELS.find(l => line.startsWith(l + ' '))
+  if (!label || !passes.length) continue
+  const m = line.slice(label.length).match(/^\s+(.+?)\s{2,}(\d+) (chunks\/s|MiB\/s)/)
+  if (!m) continue
+  ;(passes.at(-1)[m[1].trim()] ??= {})[label] = Number(m[2])
+  unit[m[1].trim()] = m[3]
 }
 const median = a => { const s = [...a].sort((x, y) => x - y); return s[(s.length - 1) >> 1] }
 const scenarios = [...new Set(passes.flatMap(p => Object.keys(p)))]
@@ -24,13 +28,13 @@ for (const s of scenarios) {
   console.log(`\n${s} (${unit[s]})`)
   for (const l of labels) {
     const v = passes.map(p => p[s]?.[l]).filter(Boolean)
-    if (v.length) console.log(`  ${l.padEnd(10)} ${String(median(v)).padStart(9)}   (${Math.min(...v)} - ${Math.max(...v)})`)
+    if (v.length) console.log(`  ${l.padEnd(15)} ${String(median(v)).padStart(9)}   (${Math.min(...v)} - ${Math.max(...v)})`)
   }
-  const pairs = [...variants.map(v => [v, 'lo']), ['lo', 'bun'], ['lo', 'bun-aot']]
+  const pairs = [...variants.map(v => [v, 'lo']), ['lo', 'node+mi node26'], ['lo', 'node node26'], ['lo', 'bun'], ['lo', 'bun-aot']]
   for (const [a, b] of pairs) {
     const r = passes.filter(p => p[s]?.[a] && p[s]?.[b]).map(p => p[s][a] / p[s][b])
     if (!r.length) continue
-    console.log(`  ${(a + ' / ' + b).padEnd(18)} ${r.map(x => x.toFixed(3)).join(' ')}   (${median(r).toFixed(3)})`)
+    console.log(`  ${(a + ' / ' + b).padEnd(24)} ${r.map(x => x.toFixed(3)).join(' ')}   (${median(r).toFixed(3)})`)
     if (b === 'lo') overview.push([s, a, median(r), Math.min(...r), Math.max(...r)])
   }
 }

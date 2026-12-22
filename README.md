@@ -22,6 +22,12 @@ paths), and what hasn't been measured yet. Every result comes with the machine i
 
 More to come from the same work: node:stream in memory and over unix sockets, UDP ping-pong, allocators.
 
+## Notes
+
+| note | what |
+|---|---|
+| [AOT and JIT for JavaScript](notes/aot-and-jit.md) | where each pays off: what the Web Streams benchmark measured about bun's AOT compiler (types can't vouch for values passed in from native code), where whole-program AOT earns its place, and the cold-start test that would show its side |
+
 ## Running it
 
 With Docker (builds lo from source, plus node and bun; see [docker/Dockerfile](docker/Dockerfile)):
@@ -73,6 +79,7 @@ Before a run that's meant to be published, see the quiet-machine checklist in [M
 | `common/measure.js` | CPU (getrusage, µs) and RSS around a timed section, the same way on lo, node and bun |
 | `bin/` | built binaries (gitignored): lo runtimes, bun AOT executables, bun's allocator as a C library |
 | `allocators/bun_malloc/` | a wrapper crate that builds bun 1.5's allocator (`bun_malloc`, Rust) as a C library, so lo and node can run on it (`scripts/build-bun-malloc.sh`) |
+| `notes/` | discussions that span benchmarks, separating what was measured from background and argument |
 | `webstreams/` | scenarios, node/bun driver, the bundle of Node 26's Web Streams that lo runs, its bundler and shims, tests, write-up |
 | `runtimes/` | lo runtime configs and entries (`<name>.config.js`, `<name>.js`): a custom runtime is one more pair here |
 | `scripts/` | `run.sh`, `score.mjs`, `env.sh`, `build-runtime.sh`, `limit.sh` (cgroup memory limit outside containers) |

@@ -82,7 +82,9 @@ bun compile --outfile=bin/bench-bun-aot webstreams/bench.mjs
 experiments/tee-microtask/run.sh 200000 5 5
 ```
 
-`run.sh` runs the configurations in `CONFIGS` interleaved (default `lo lo-pwr bun bun-aot`; also `lo-qm`, `lo-qm-v8`),
+`run.sh` runs the configurations in `CONFIGS` interleaved (default `lo lo-pwr node26 bun bun-aot`; also `lo-qm`,
+`lo-qm-v8`, `lo-v8p`). `node26` is node running the same bundle as lo: `node+mi node26` with mimalloc preloaded on
+Linux (the Docker image), `node node26` on the system allocator elsewhere (macOS native).
 on the scenarios matching `SCENARIO` (a regex, default all; `-e SCENARIO=tee` for tee only). The summary gives each
 scenario's medians, the per-pass ratios of each lo variant against lo and of lo against bun, and an overview of the
 variants against lo across all scenarios. It writes
@@ -105,7 +107,7 @@ node experiments/tee-microtask/mac-native.mjs        # expects ../v8 (just-js/v8
   that V8's monolith and patched headers in `v8/`, and runs `make lo`. Then `scripts/build-runtime.sh webstreams`
   builds `bin/lo-webstreams-v8{base,patched}`.
 - **bun:** `bun compile` builds `bin/bench-bun-aot-native`.
-- **The benchmark:** `run.sh` with `CONFIGS="lo lo-v8p bun bun-aot"` (lo = V8 without the patch, lo v8p = with it).
+- **The benchmark:** `run.sh` with `CONFIGS="lo lo-v8p node26 bun bun-aot"` (lo = V8 without the patch, lo v8p = with it).
   Results go to `results/<host>-native-arm64/<date>-<time>-tee-microtask/`, the log to
   `.build/native/mac-native.log`.
 - **Caveats:**

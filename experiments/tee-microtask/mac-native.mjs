@@ -14,8 +14,8 @@
 //      put that V8's monolith and headers in its v8/, `make lo`; then build jsbench's lo runtime against it
 //      (scripts/build-runtime.sh webstreams) as bin/lo-webstreams-v8<label>
 //   2. bun compile webstreams/bench.mjs natively as bin/bench-bun-aot-native (skipped if bun can't)
-//   3. experiments/tee-microtask/run.sh with CONFIGS "lo lo-v8p bun bun-aot": lo = V8 without the patch, lo v8p = with
-//      it, all scenarios, interleaved; results in results/<host>-native-arm64/<date>-<time>-tee-microtask/
+//   3. experiments/tee-microtask/run.sh with CONFIGS "lo lo-v8p node26 bun bun-aot": lo = V8 without the patch, lo v8p =
+//      with it, node26 = node running the same bundle (system allocator, label "node node26"), all scenarios, interleaved; results in results/<host>-native-arm64/<date>-<time>-tee-microtask/
 // Notes: lo here has no mimalloc (macOS's malloc), unlike the Docker image, so lo-vs-bun on the allocating rows isn't
 // comparable with the Docker results; lo vs lo v8p is. lo's Makefile says V8 15.9 but this links 16.0, whose headers
 // it compiles against (checked: lo.cc, main.cc, core, system with lo's patched 16.0 headers, 2026-12-22).
@@ -83,6 +83,10 @@ const bunRevision = out('bun', ['--revision'])
 if (!bunRevision) { console.error('bun not found on PATH (bun 1.5.0 expected)'); process.exit(1) }
 console.log(`v8: ${v8Repo}\nlo: ${loRepo}\nbun: ${bunRevision}${bunRevision.startsWith('1.5.0+9749a871a') ? '' : '  (NOT the 1.5.0 release the Docker runs used)'}`)
 
+// the hardware's architecture, not this node's: process.arch says x64 for a node running under Rosetta
+const macArch = out('sysctl', ['-n', 'hw.optional.arm64']) === '1' ? 'arm64' : 'x64'
+console.log(`architecture: ${macArch}${process.arch !== macArch ? ` (this node is ${process.arch}: Rosetta?)` : ''}`)
+
 // --- 1. lo against each V8, then the jsbench runtime ---
 const t0 = Date.now()
 for (const label of ['base', 'patched']) {
@@ -100,7 +104,10 @@ for (const label of ['base', 'patched']) {
   const env = { ...process.env }
   delete env.MUSL
   run('make', ['-C', dest, 'clean'], { env })
-  run('make', ['-C', dest, 'lo'], { env })
+  // lo's Makefile defaults to ARCH=x64 (no detection): pass this Mac's (macArch), or an Apple silicon build compiles
+  // x86_64 objects and fails to link against the arm64 V8 library. lib/build.js, for the runtime below, follows the lo
+  // binary's arch.
+  run('make', ['-C', dest, `ARCH=${macArch}`, 'lo'], { env })
   run(join(dest, 'lo'), ['--version'])
   // jsbench's runtime: lo build copies binding sources/objects into ./lib; clear them so nothing is reused across builds
   for (const b of ['core', 'system', 'kevents', 'epoll']) rmSync(join(ROOT, 'lib', b), { recursive: true, force: true })
@@ -110,10 +117,10 @@ for (const label of ['base', 'patched']) {
 }
 
 // --- 2. bun AOT, natively ---
-let configs = 'lo lo-v8p bun bun-aot'
+let configs = 'lo lo-v8p node26 bun bun-aot'
 console.log('\n===== bun AOT (native)')
 const aot = spawnSync('bun', ['compile', '--outfile=bin/bench-bun-aot-native', 'webstreams/bench.mjs'], { cwd: ROOT, stdio: 'inherit' })
-if (aot.status !== 0) { console.log('bun compile failed: running without bun-aot'); configs = 'lo lo-v8p bun' }
+if (aot.status !== 0) { console.log('bun compile failed: running without bun-aot'); configs = 'lo lo-v8p node26 bun' }
 console.log(`builds took ${((Date.now() - t0) / 60000).toFixed(1)} min`)
 
 // --- 3. the benchmark ---
