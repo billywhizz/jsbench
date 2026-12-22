@@ -1,0 +1,236 @@
+# experiments/tee-microtask/run.sh 1000000 5 5; configs: lo lo-pwr bun bun-aot; scenarios: .; pinned: no; nice: -20
+--- pass 1
+lo           read() loop                        7608247 chunks/s    131 ns usr 101% sys   1% rss   46.1 MiB
+lo           for await                         12412041 chunks/s     81 ns usr 103% sys   0% rss   48.6 MiB
+lo           pipeTo (writable HWM 1)            8319556 chunks/s    120 ns usr 102% sys   1% rss   48.3 MiB
+lo           pipeTo (writable HWM 16)           5784350 chunks/s    173 ns usr 102% sys   0% rss   46.5 MiB
+lo           pipeThrough identity               2910427 chunks/s    344 ns usr 102% sys   0% rss   47.2 MiB
+lo           tee + drain both                   2299188 chunks/s    435 ns usr 100% sys   0% rss   49.8 MiB
+lo           bytes: default reader              1078465 chunks/s    927 ns usr 106% sys   1% rss  205.1 MiB
+lo           bytes: BYOB reader                 2170638 chunks/s    461 ns usr 103% sys   1% rss  207.0 MiB
+lo           read() loop, fresh                   46172 MiB/s     1354 ns usr 103% sys   1% rss  218.2 MiB
+lo           pipeTo, fresh                        47450 MiB/s     1317 ns usr 104% sys   0% rss  236.9 MiB
+lo           pipeThrough identity, fresh          41317 MiB/s     1513 ns usr 103% sys   1% rss  238.6 MiB
+lo pwr       read() loop                        8032704 chunks/s    124 ns usr 102% sys   1% rss   50.6 MiB
+lo pwr       for await                         11851054 chunks/s     84 ns usr 102% sys   1% rss   52.2 MiB
+lo pwr       pipeTo (writable HWM 1)            8294768 chunks/s    121 ns usr 103% sys   0% rss   46.7 MiB
+lo pwr       pipeTo (writable HWM 16)           5678817 chunks/s    176 ns usr 102% sys   0% rss   45.7 MiB
+lo pwr       pipeThrough identity               3060415 chunks/s    327 ns usr 102% sys   0% rss   47.7 MiB
+lo pwr       tee + drain both                   2429836 chunks/s    412 ns usr 100% sys   0% rss   48.9 MiB
+lo pwr       bytes: default reader              1078067 chunks/s    928 ns usr 106% sys   1% rss  205.3 MiB
+lo pwr       bytes: BYOB reader                 2096721 chunks/s    477 ns usr 103% sys   1% rss  183.7 MiB
+lo pwr       read() loop, fresh                   47232 MiB/s     1323 ns usr 103% sys   1% rss  237.0 MiB
+lo pwr       pipeTo, fresh                        47605 MiB/s     1313 ns usr 104% sys   0% rss  237.6 MiB
+lo pwr       pipeThrough identity, fresh          41143 MiB/s     1519 ns usr 103% sys   1% rss  236.6 MiB
+bun          read() loop                       10663343 chunks/s     94 ns usr 100% sys   0% rss   40.7 MiB
+bun          for await                          9211954 chunks/s    109 ns usr 100% sys   0% rss   41.8 MiB
+bun          pipeTo (writable HWM 1)            3694365 chunks/s    271 ns usr 100% sys   0% rss   42.4 MiB
+bun          pipeTo (writable HWM 16)           3921697 chunks/s    255 ns usr 100% sys   0% rss   42.1 MiB
+bun          pipeThrough identity               2617155 chunks/s    382 ns usr 100% sys   0% rss   42.1 MiB
+bun          tee + drain both                   3894829 chunks/s    257 ns usr 100% sys   0% rss   40.8 MiB
+bun          bytes: default reader               481677 chunks/s   2076 ns usr  80% sys  14% rss   53.1 MiB
+bun          bytes: BYOB reader                  563685 chunks/s   1774 ns usr  78% sys  16% rss   34.8 MiB
+bun          Response(stream).arrayBuffer() 32M      8454 MiB/s     7393 ns usr  29% sys  71% rss  162.9 MiB
+bun          read() loop, fresh                   34801 MiB/s     1796 ns usr  90% sys   8% rss   60.8 MiB
+bun          pipeTo, fresh                        32113 MiB/s     1946 ns usr  91% sys   7% rss   57.1 MiB
+bun          pipeThrough identity, fresh          30346 MiB/s     2060 ns usr  92% sys   7% rss   56.9 MiB
+bun-aot      read() loop                        9357405 chunks/s    107 ns usr 100% sys   0% rss   30.8 MiB
+bun-aot      for await                          8011543 chunks/s    125 ns usr 100% sys   0% rss   31.3 MiB
+bun-aot      pipeTo (writable HWM 1)            3880043 chunks/s    258 ns usr 100% sys   0% rss   31.7 MiB
+bun-aot      pipeTo (writable HWM 16)           4009721 chunks/s    249 ns usr 100% sys   0% rss   31.4 MiB
+bun-aot      pipeThrough identity               2521163 chunks/s    397 ns usr 100% sys   0% rss   31.6 MiB
+bun-aot      tee + drain both                   3790559 chunks/s    264 ns usr 100% sys   0% rss   31.6 MiB
+bun-aot      bytes: default reader               811052 chunks/s   1233 ns usr  96% sys   4% rss   45.3 MiB
+bun-aot      bytes: BYOB reader                  992704 chunks/s   1007 ns usr  95% sys   5% rss   28.0 MiB
+bun-aot      Response(stream).arrayBuffer() 32M      8438 MiB/s     7407 ns usr  31% sys  69% rss  188.2 MiB
+bun-aot      read() loop, fresh                   45528 MiB/s     1373 ns usr  98% sys   2% rss   49.9 MiB
+bun-aot      pipeTo, fresh                        41392 MiB/s     1510 ns usr  98% sys   2% rss   50.2 MiB
+bun-aot      pipeThrough identity, fresh          37081 MiB/s     1685 ns usr  98% sys   2% rss   50.1 MiB
+--- pass 2
+lo           read() loop                        7401278 chunks/s    135 ns usr 102% sys   0% rss   48.9 MiB
+lo           for await                         11369736 chunks/s     88 ns usr 101% sys   0% rss   48.8 MiB
+lo           pipeTo (writable HWM 1)            7323635 chunks/s    137 ns usr 103% sys   0% rss   48.0 MiB
+lo           pipeTo (writable HWM 16)           5366313 chunks/s    186 ns usr 102% sys   0% rss   45.9 MiB
+lo           pipeThrough identity               2847281 chunks/s    351 ns usr 101% sys   0% rss   49.5 MiB
+lo           tee + drain both                   2225060 chunks/s    449 ns usr 100% sys   0% rss   53.9 MiB
+lo           bytes: default reader              1056019 chunks/s    947 ns usr 106% sys   1% rss  209.9 MiB
+lo           bytes: BYOB reader                 2054557 chunks/s    487 ns usr 103% sys   1% rss  178.3 MiB
+lo           read() loop, fresh                   46228 MiB/s     1352 ns usr 103% sys   2% rss  242.4 MiB
+lo           pipeTo, fresh                        47579 MiB/s     1314 ns usr 104% sys   1% rss  237.6 MiB
+lo           pipeThrough identity, fresh          39889 MiB/s     1567 ns usr 103% sys   1% rss  240.6 MiB
+lo pwr       read() loop                        7724648 chunks/s    129 ns usr 102% sys   1% rss   51.1 MiB
+lo pwr       for await                         11866950 chunks/s     84 ns usr 101% sys   1% rss   50.3 MiB
+lo pwr       pipeTo (writable HWM 1)            7323369 chunks/s    137 ns usr 103% sys   0% rss   48.5 MiB
+lo pwr       pipeTo (writable HWM 16)           5503989 chunks/s    182 ns usr 102% sys   0% rss   47.9 MiB
+lo pwr       pipeThrough identity               2813739 chunks/s    355 ns usr 102% sys   0% rss   48.9 MiB
+lo pwr       tee + drain both                   2441238 chunks/s    410 ns usr 100% sys   0% rss   53.0 MiB
+lo pwr       bytes: default reader              1016858 chunks/s    983 ns usr 106% sys   1% rss  205.3 MiB
+lo pwr       bytes: BYOB reader                 1969241 chunks/s    508 ns usr 103% sys   1% rss  176.9 MiB
+lo pwr       read() loop, fresh                   46555 MiB/s     1342 ns usr 103% sys   1% rss  238.2 MiB
+lo pwr       pipeTo, fresh                        46895 MiB/s     1333 ns usr 104% sys   1% rss  237.1 MiB
+lo pwr       pipeThrough identity, fresh          39531 MiB/s     1581 ns usr 103% sys   1% rss  237.1 MiB
+bun          read() loop                       10632709 chunks/s     94 ns usr 100% sys   0% rss   40.7 MiB
+bun          for await                          9189331 chunks/s    109 ns usr 100% sys   0% rss   43.9 MiB
+bun          pipeTo (writable HWM 1)            3756519 chunks/s    266 ns usr 100% sys   0% rss   43.2 MiB
+bun          pipeTo (writable HWM 16)           3905214 chunks/s    256 ns usr 100% sys   0% rss   43.2 MiB
+bun          pipeThrough identity               2619570 chunks/s    382 ns usr 100% sys   0% rss   43.3 MiB
+bun          tee + drain both                   3849948 chunks/s    260 ns usr 100% sys   0% rss   42.2 MiB
+bun          bytes: default reader               482446 chunks/s   2073 ns usr  81% sys  13% rss   53.9 MiB
+bun          bytes: BYOB reader                  566954 chunks/s   1764 ns usr  79% sys  16% rss   35.8 MiB
+bun          Response(stream).arrayBuffer() 32M      8457 MiB/s     7390 ns usr  46% sys  55% rss  163.8 MiB
+bun          read() loop, fresh                   35217 MiB/s     1775 ns usr  91% sys   8% rss   58.1 MiB
+bun          pipeTo, fresh                        31990 MiB/s     1954 ns usr  92% sys   7% rss   58.1 MiB
+bun          pipeThrough identity, fresh          29722 MiB/s     2103 ns usr  92% sys   7% rss   57.8 MiB
+bun-aot      read() loop                        9225420 chunks/s    108 ns usr 100% sys   0% rss   30.8 MiB
+bun-aot      for await                          7767728 chunks/s    129 ns usr 100% sys   0% rss   31.1 MiB
+bun-aot      pipeTo (writable HWM 1)            3898840 chunks/s    256 ns usr 100% sys   0% rss   31.7 MiB
+bun-aot      pipeTo (writable HWM 16)           4008132 chunks/s    249 ns usr 100% sys   0% rss   31.4 MiB
+bun-aot      pipeThrough identity               2498508 chunks/s    400 ns usr 100% sys   0% rss   31.6 MiB
+bun-aot      tee + drain both                   3724709 chunks/s    268 ns usr 100% sys   0% rss   31.5 MiB
+bun-aot      bytes: default reader               784308 chunks/s   1275 ns usr  95% sys   4% rss   45.3 MiB
+bun-aot      bytes: BYOB reader                  980226 chunks/s   1020 ns usr  95% sys   5% rss   28.0 MiB
+bun-aot      Response(stream).arrayBuffer() 32M      7763 MiB/s     8051 ns usr  66% sys  34% rss  188.1 MiB
+bun-aot      read() loop, fresh                   44225 MiB/s     1413 ns usr  98% sys   2% rss   49.8 MiB
+bun-aot      pipeTo, fresh                        38980 MiB/s     1603 ns usr  98% sys   1% rss   50.0 MiB
+bun-aot      pipeThrough identity, fresh          34745 MiB/s     1799 ns usr  98% sys   2% rss   49.9 MiB
+--- pass 3
+lo           read() loop                        6969896 chunks/s    143 ns usr 101% sys   1% rss   47.7 MiB
+lo           for await                         10898766 chunks/s     92 ns usr 101% sys   1% rss   51.5 MiB
+lo           pipeTo (writable HWM 1)            7091490 chunks/s    141 ns usr 102% sys   0% rss   49.9 MiB
+lo           pipeTo (writable HWM 16)           5325362 chunks/s    188 ns usr 102% sys   0% rss   45.0 MiB
+lo           pipeThrough identity               2651477 chunks/s    377 ns usr 101% sys   0% rss   47.9 MiB
+lo           tee + drain both                   2135605 chunks/s    468 ns usr 100% sys   1% rss   47.7 MiB
+lo           bytes: default reader               988483 chunks/s   1012 ns usr 107% sys   1% rss  205.0 MiB
+lo           bytes: BYOB reader                 2035484 chunks/s    491 ns usr 103% sys   0% rss  204.4 MiB
+lo           read() loop, fresh                   43492 MiB/s     1437 ns usr 102% sys   2% rss  240.3 MiB
+lo           pipeTo, fresh                        44067 MiB/s     1418 ns usr 103% sys   1% rss  237.8 MiB
+lo           pipeThrough identity, fresh          38009 MiB/s     1644 ns usr 103% sys   1% rss  236.5 MiB
+lo pwr       read() loop                        7557375 chunks/s    132 ns usr 102% sys   1% rss   48.3 MiB
+lo pwr       for await                         12080127 chunks/s     83 ns usr 102% sys   1% rss   50.8 MiB
+lo pwr       pipeTo (writable HWM 1)            7529874 chunks/s    133 ns usr 102% sys   1% rss   48.3 MiB
+lo pwr       pipeTo (writable HWM 16)           5345266 chunks/s    187 ns usr 102% sys   0% rss   46.4 MiB
+lo pwr       pipeThrough identity               2845187 chunks/s    351 ns usr 100% sys   0% rss   46.3 MiB
+lo pwr       tee + drain both                   2353913 chunks/s    425 ns usr  99% sys   1% rss   53.3 MiB
+lo pwr       bytes: default reader               973997 chunks/s   1027 ns usr 106% sys   1% rss  205.3 MiB
+lo pwr       bytes: BYOB reader                 1998411 chunks/s    500 ns usr 103% sys   1% rss  208.8 MiB
+lo pwr       read() loop, fresh                   45213 MiB/s     1382 ns usr 103% sys   1% rss  239.9 MiB
+lo pwr       pipeTo, fresh                        43974 MiB/s     1421 ns usr 104% sys   1% rss  239.0 MiB
+lo pwr       pipeThrough identity, fresh          38008 MiB/s     1644 ns usr 102% sys   1% rss  237.7 MiB
+bun          read() loop                       10522820 chunks/s     95 ns usr 100% sys   0% rss   40.7 MiB
+bun          for await                          9191244 chunks/s    109 ns usr 100% sys   0% rss   41.7 MiB
+bun          pipeTo (writable HWM 1)            3648359 chunks/s    274 ns usr  99% sys   0% rss   42.3 MiB
+bun          pipeTo (writable HWM 16)           3907034 chunks/s    256 ns usr  99% sys   0% rss   42.2 MiB
+bun          pipeThrough identity               2560253 chunks/s    391 ns usr  99% sys   0% rss   41.2 MiB
+bun          tee + drain both                   3739613 chunks/s    267 ns usr 100% sys   0% rss   41.9 MiB
+bun          bytes: default reader               476823 chunks/s   2097 ns usr  82% sys  14% rss   47.5 MiB
+bun          bytes: BYOB reader                  518226 chunks/s   1930 ns usr  81% sys  17% rss   35.0 MiB
+bun          Response(stream).arrayBuffer() 32M      8285 MiB/s     7544 ns usr  54% sys  47% rss  163.1 MiB
+bun          read() loop, fresh                   30807 MiB/s     2029 ns usr  91% sys   9% rss   59.9 MiB
+bun          pipeTo, fresh                        26914 MiB/s     2322 ns usr  92% sys   8% rss   57.8 MiB
+bun          pipeThrough identity, fresh          25623 MiB/s     2439 ns usr  92% sys   7% rss   57.3 MiB
+bun-aot      read() loop                        9068954 chunks/s    110 ns usr  99% sys   1% rss   30.8 MiB
+bun-aot      for await                          7557056 chunks/s    132 ns usr 100% sys   0% rss   31.1 MiB
+bun-aot      pipeTo (writable HWM 1)            3606125 chunks/s    277 ns usr  99% sys   1% rss   31.7 MiB
+bun-aot      pipeTo (writable HWM 16)           3753097 chunks/s    266 ns usr 100% sys   0% rss   31.4 MiB
+bun-aot      pipeThrough identity               2269434 chunks/s    441 ns usr  99% sys   0% rss   31.6 MiB
+bun-aot      tee + drain both                   3495328 chunks/s    286 ns usr  99% sys   0% rss   31.5 MiB
+bun-aot      bytes: default reader               682179 chunks/s   1466 ns usr  95% sys   5% rss   45.3 MiB
+bun-aot      bytes: BYOB reader                  928698 chunks/s   1077 ns usr  95% sys   5% rss   28.0 MiB
+bun-aot      Response(stream).arrayBuffer() 32M      7635 MiB/s     8186 ns usr  32% sys  68% rss  188.1 MiB
+bun-aot      read() loop, fresh                   40142 MiB/s     1557 ns usr  98% sys   2% rss   49.8 MiB
+bun-aot      pipeTo, fresh                        35222 MiB/s     1774 ns usr  97% sys   2% rss   50.1 MiB
+bun-aot      pipeThrough identity, fresh          32465 MiB/s     1925 ns usr  98% sys   2% rss   49.9 MiB
+--- pass 4
+lo           read() loop                        6912715 chunks/s    145 ns usr 101% sys   1% rss   47.1 MiB
+lo           for await                         10537959 chunks/s     95 ns usr 102% sys   1% rss   49.0 MiB
+lo           pipeTo (writable HWM 1)            6918308 chunks/s    145 ns usr 103% sys   0% rss   51.5 MiB
+lo           pipeTo (writable HWM 16)           5238780 chunks/s    191 ns usr 102% sys   0% rss   47.3 MiB
+lo           pipeThrough identity               2598076 chunks/s    385 ns usr 102% sys   0% rss   46.8 MiB
+lo           tee + drain both                   1925952 chunks/s    519 ns usr 100% sys   1% rss   50.6 MiB
+lo           bytes: default reader               845580 chunks/s   1183 ns usr 107% sys   1% rss  203.0 MiB
+lo           bytes: BYOB reader                 1913862 chunks/s    523 ns usr 103% sys   1% rss  207.3 MiB
+lo           read() loop, fresh                   40611 MiB/s     1539 ns usr 103% sys   2% rss  237.4 MiB
+lo           pipeTo, fresh                        41067 MiB/s     1522 ns usr 104% sys   1% rss  235.9 MiB
+lo           pipeThrough identity, fresh          35621 MiB/s     1755 ns usr 103% sys   1% rss  235.9 MiB
+lo pwr       read() loop                        7583410 chunks/s    132 ns usr 102% sys   0% rss   50.7 MiB
+lo pwr       for await                         12800199 chunks/s     78 ns usr 103% sys   0% rss   50.1 MiB
+lo pwr       pipeTo (writable HWM 1)            7487685 chunks/s    134 ns usr 103% sys   0% rss   46.9 MiB
+lo pwr       pipeTo (writable HWM 16)           5331892 chunks/s    188 ns usr 101% sys   1% rss   44.1 MiB
+lo pwr       pipeThrough identity               2839021 chunks/s    352 ns usr 102% sys   0% rss   45.8 MiB
+lo pwr       tee + drain both                   2405435 chunks/s    416 ns usr 100% sys   1% rss   50.3 MiB
+lo pwr       bytes: default reader               937793 chunks/s   1066 ns usr 106% sys   1% rss  203.0 MiB
+lo pwr       bytes: BYOB reader                 1907938 chunks/s    524 ns usr 103% sys   1% rss  182.9 MiB
+lo pwr       read() loop, fresh                   41500 MiB/s     1506 ns usr 102% sys   2% rss  237.7 MiB
+lo pwr       pipeTo, fresh                        42193 MiB/s     1481 ns usr 103% sys   1% rss  237.8 MiB
+lo pwr       pipeThrough identity, fresh          36419 MiB/s     1716 ns usr 103% sys   1% rss  241.7 MiB
+bun          read() loop                       10430471 chunks/s     96 ns usr 100% sys   0% rss   40.8 MiB
+bun          for await                          8990255 chunks/s    111 ns usr 100% sys   0% rss   43.6 MiB
+bun          pipeTo (writable HWM 1)            3635585 chunks/s    275 ns usr 100% sys   0% rss   41.7 MiB
+bun          pipeTo (writable HWM 16)           3826153 chunks/s    261 ns usr 100% sys   0% rss   41.8 MiB
+bun          pipeThrough identity               2514124 chunks/s    398 ns usr  99% sys   0% rss   42.4 MiB
+bun          tee + drain both                   3754473 chunks/s    266 ns usr  98% sys   0% rss   42.7 MiB
+bun          bytes: default reader               447599 chunks/s   2234 ns usr  82% sys  14% rss   49.3 MiB
+bun          bytes: BYOB reader                  505648 chunks/s   1978 ns usr  80% sys  17% rss   35.8 MiB
+bun          Response(stream).arrayBuffer() 32M      7565 MiB/s     8262 ns usr  37% sys  63% rss  163.9 MiB
+bun          read() loop, fresh                   30554 MiB/s     2046 ns usr  91% sys   8% rss   58.8 MiB
+bun          pipeTo, fresh                        27122 MiB/s     2304 ns usr  91% sys   9% rss   58.4 MiB
+bun          pipeThrough identity, fresh          26446 MiB/s     2363 ns usr  92% sys   7% rss   58.3 MiB
+bun-aot      read() loop                        8141470 chunks/s    123 ns usr  99% sys   1% rss   31.0 MiB
+bun-aot      for await                          7499419 chunks/s    133 ns usr  99% sys   0% rss   31.3 MiB
+bun-aot      pipeTo (writable HWM 1)            3749233 chunks/s    267 ns usr  99% sys   0% rss   31.8 MiB
+bun-aot      pipeTo (writable HWM 16)           3699794 chunks/s    270 ns usr  99% sys   0% rss   31.5 MiB
+bun-aot      pipeThrough identity               2298736 chunks/s    435 ns usr  99% sys   0% rss   31.8 MiB
+bun-aot      tee + drain both                   3554414 chunks/s    281 ns usr  99% sys   0% rss   31.6 MiB
+bun-aot      bytes: default reader               701213 chunks/s   1426 ns usr  95% sys   5% rss   45.4 MiB
+bun-aot      bytes: BYOB reader                  909173 chunks/s   1100 ns usr  95% sys   5% rss   28.1 MiB
+bun-aot      Response(stream).arrayBuffer() 32M      7466 MiB/s     8371 ns usr  12% sys  87% rss  188.2 MiB
+bun-aot      read() loop, fresh                   38188 MiB/s     1637 ns usr  98% sys   2% rss   49.9 MiB
+bun-aot      pipeTo, fresh                        34977 MiB/s     1787 ns usr  98% sys   2% rss   50.2 MiB
+bun-aot      pipeThrough identity, fresh          31712 MiB/s     1971 ns usr  98% sys   2% rss   50.1 MiB
+--- pass 5
+lo           read() loop                        6734053 chunks/s    148 ns usr 101% sys   1% rss   49.1 MiB
+lo           for await                         11135369 chunks/s     90 ns usr 101% sys   0% rss   52.7 MiB
+lo           pipeTo (writable HWM 1)            7047138 chunks/s    142 ns usr 102% sys   0% rss   52.9 MiB
+lo           pipeTo (writable HWM 16)           5308169 chunks/s    188 ns usr 102% sys   0% rss   45.9 MiB
+lo           pipeThrough identity               2511004 chunks/s    398 ns usr 101% sys   1% rss   48.8 MiB
+lo           tee + drain both                   2114556 chunks/s    473 ns usr 100% sys   1% rss   49.2 MiB
+lo           bytes: default reader               883135 chunks/s   1132 ns usr 107% sys   1% rss  204.8 MiB
+lo           bytes: BYOB reader                 1894524 chunks/s    528 ns usr 102% sys   1% rss  205.2 MiB
+lo           read() loop, fresh                   38304 MiB/s     1632 ns usr 103% sys   2% rss  241.2 MiB
+lo           pipeTo, fresh                        38350 MiB/s     1630 ns usr 104% sys   1% rss  235.8 MiB
+lo           pipeThrough identity, fresh          33716 MiB/s     1854 ns usr 104% sys   1% rss  238.6 MiB
+lo pwr       read() loop                        7360228 chunks/s    136 ns usr 102% sys   1% rss   45.6 MiB
+lo pwr       for await                         10671420 chunks/s     94 ns usr 102% sys   0% rss   48.2 MiB
+lo pwr       pipeTo (writable HWM 1)            7207086 chunks/s    139 ns usr 103% sys   0% rss   51.7 MiB
+lo pwr       pipeTo (writable HWM 16)           5287038 chunks/s    189 ns usr 102% sys   0% rss   50.5 MiB
+lo pwr       pipeThrough identity               2673002 chunks/s    374 ns usr 102% sys   0% rss   47.8 MiB
+lo pwr       tee + drain both                   2118826 chunks/s    472 ns usr 100% sys   1% rss   50.2 MiB
+lo pwr       bytes: default reader              1001254 chunks/s    999 ns usr 106% sys   1% rss  204.7 MiB
+lo pwr       bytes: BYOB reader                 2031103 chunks/s    492 ns usr 102% sys   1% rss  202.6 MiB
+lo pwr       read() loop, fresh                   43884 MiB/s     1424 ns usr 103% sys   1% rss  238.0 MiB
+lo pwr       pipeTo, fresh                        44008 MiB/s     1420 ns usr 103% sys   1% rss  236.9 MiB
+lo pwr       pipeThrough identity, fresh          38476 MiB/s     1624 ns usr 103% sys   0% rss  238.5 MiB
+bun          read() loop                       10455960 chunks/s     96 ns usr 100% sys   0% rss   40.6 MiB
+bun          for await                          9189250 chunks/s    109 ns usr 100% sys   0% rss   41.2 MiB
+bun          pipeTo (writable HWM 1)            3717964 chunks/s    269 ns usr 100% sys   0% rss   41.6 MiB
+bun          pipeTo (writable HWM 16)           3873884 chunks/s    258 ns usr 100% sys   0% rss   41.5 MiB
+bun          pipeThrough identity               2601552 chunks/s    384 ns usr  99% sys   0% rss   41.9 MiB
+bun          tee + drain both                   3875810 chunks/s    258 ns usr 100% sys   0% rss   42.1 MiB
+bun          bytes: default reader               452304 chunks/s   2211 ns usr  81% sys  12% rss   46.2 MiB
+bun          bytes: BYOB reader                  551634 chunks/s   1813 ns usr  79% sys  16% rss   34.8 MiB
+bun          Response(stream).arrayBuffer() 32M      7915 MiB/s     7896 ns usr  33% sys  68% rss  162.9 MiB
+bun          read() loop, fresh                   33958 MiB/s     1841 ns usr  90% sys   8% rss   60.0 MiB
+bun          pipeTo, fresh                        30735 MiB/s     2034 ns usr  91% sys   7% rss   57.2 MiB
+bun          pipeThrough identity, fresh          29211 MiB/s     2140 ns usr  92% sys   7% rss   56.1 MiB
+bun-aot      read() loop                        9399554 chunks/s    106 ns usr  99% sys   0% rss   30.8 MiB
+bun-aot      for await                          7998420 chunks/s    125 ns usr  99% sys   0% rss   31.1 MiB
+bun-aot      pipeTo (writable HWM 1)            3882979 chunks/s    258 ns usr  99% sys   0% rss   31.7 MiB
+bun-aot      pipeTo (writable HWM 16)           4094268 chunks/s    244 ns usr  99% sys   0% rss   31.4 MiB
+bun-aot      pipeThrough identity               2494427 chunks/s    401 ns usr 100% sys   0% rss   31.6 MiB
+bun-aot      tee + drain both                   3819592 chunks/s    262 ns usr 100% sys   0% rss   31.5 MiB
+bun-aot      bytes: default reader               759982 chunks/s   1316 ns usr  95% sys   5% rss   45.3 MiB
+bun-aot      bytes: BYOB reader                  967236 chunks/s   1034 ns usr  94% sys   5% rss   28.0 MiB
+bun-aot      Response(stream).arrayBuffer() 32M      7917 MiB/s     7895 ns usr  41% sys  59% rss  188.1 MiB
+bun-aot      read() loop, fresh                   42437 MiB/s     1473 ns usr  98% sys   2% rss   49.8 MiB
+bun-aot      pipeTo, fresh                        38254 MiB/s     1634 ns usr  98% sys   2% rss   50.1 MiB
+bun-aot      pipeThrough identity, fresh          34868 MiB/s     1792 ns usr  98% sys   1% rss   49.9 MiB
