@@ -2,8 +2,8 @@
 // fast calls), --expose-gc for the GC between scenarios, mimalloc linked in when LO_MIMALLOC_PATH names an object.
 // Built from the repo root against a lo checkout: scripts/build-runtime.sh webstreams (lo takes a lib from the current
 // directory when it exists there, else from LO_HOME), which moves the binary to bin/.
-const bindings = ['core', 'system', { epoll: ['linux'] }, { kevents: ['mac'] }, { mach: ['mac'] }] // mach: RSS on macOS (common/measure.js)
-const libs = ['lib/loop.js', 'lib/timer.js', 'lib/proc.js', 'common/measure.js', 'webstreams/scenarios.js', 'webstreams/lib/webstreams.js']
+const bindings = ['core', 'system', { epoll: ['linux'] }, { kevents: ['mac'] }, { mach: ['mac'] }] // mach: memory on macOS (common/lo_mem.js)
+const libs = ['lib/loop.js', 'lib/timer.js', 'lib/proc.js', 'common/measure.js', 'common/lo_mem.js', 'webstreams/scenarios.js', 'webstreams/lib/webstreams.js']
 const embeds = []
 const target = 'lo-webstreams'
 const index = 'runtimes/webstreams.js'

@@ -4,7 +4,7 @@
 // scripts/build-runtime.sh supplies (lo links from LO_HOME).
 //   scripts/build-bun-malloc.sh && scripts/build-runtime.sh webstreams-bm
 const bindings = ['core', 'system', { epoll: ['linux'] }, { kevents: ['mac'] }, { mach: ['mac'] }] // mach: RSS on macOS (common/measure.js)
-const libs = ['lib/loop.js', 'lib/timer.js', 'lib/proc.js', 'common/measure.js', 'webstreams/scenarios.js', 'webstreams/lib/webstreams.js']
+const libs = ['lib/loop.js', 'lib/timer.js', 'lib/proc.js', 'common/measure.js', 'common/lo_mem.js', 'webstreams/scenarios.js', 'webstreams/lib/webstreams.js']
 const embeds = []
 const target = 'lo-webstreams-bm'
 const index = 'runtimes/webstreams.js'

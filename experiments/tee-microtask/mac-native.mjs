@@ -2,8 +2,14 @@
 // with and without the use-counter patch (repos/v8 patches/16.0-use-counter-skip-without-callback.patch), against
 // bun and bun AOT. One command:
 //
-//   node experiments/tee-microtask/mac-native.mjs [--v8 <just-js/v8 checkout>] [--lo <lo checkout>] [chunks rounds passes]
-//     defaults: --v8 ../v8 --lo ../lo (next to this jsbench checkout), 1000000 5 5
+//   node experiments/tee-microtask/mac-native.mjs [--v8 <just-js/v8 checkout>] [--lo <lo checkout>]
+//     [--mimalloc build|<libmimalloc.dylib>] [chunks rounds passes]
+//     defaults: --v8 ../v8 --lo ../lo (next to this jsbench checkout), no mimalloc, 1000000 5 5
+//   --mimalloc adds lo+mi and node+mi node26: lo and node26 with mimalloc inserted (DYLD_INSERT_LIBRARIES), against
+//     the same binaries on macOS's malloc. "build" clones mimalloc MIMALLOC_REF (default v2.2.7, the Docker image's)
+//     into .build/native/ and builds the dylib with upstream's macOS override settings (CMakeLists.txt with MI_OVERRIDE,
+//     MI_OSX_ZONE, MI_OSX_INTERPOSE: static.c, which then includes the zone override); or pass a dylib (e.g.
+//     Homebrew's: $(brew --prefix mimalloc)/lib/libmimalloc.dylib, a different version). run.sh checks it loads.
 //
 // Uses, from the v8 checkout: build/libv8_monolith.{base,patched}.a and build/include.{base,patched}/ (build-mac-local.js
 // --save-lib); if they are missing it builds them first with that checkout's `tools/use-counter-mac.js --builds-only`.
@@ -40,12 +46,14 @@ if (!process.env.MAC_NATIVE_LOGGING) {
 
 let v8Repo = resolve(ROOT, '..', 'v8')
 let loRepo = resolve(ROOT, '..', 'lo')
+let mimalloc = null // null, 'build' or a dylib path
 const positional = []
 {
   const argv = process.argv.slice(2)
   for (let i = 0; i < argv.length; i++) {
     if (argv[i] === '--v8' && argv[i + 1]) v8Repo = resolve(argv[++i])
     else if (argv[i] === '--lo' && argv[i + 1]) loRepo = resolve(argv[++i])
+    else if (argv[i] === '--mimalloc' && argv[i + 1]) { mimalloc = argv[++i]; if (mimalloc !== 'build') mimalloc = resolve(mimalloc) }
     else if (argv[i].startsWith('--')) { console.error(`unknown option ${argv[i]}`); process.exit(2) }
     else positional.push(argv[i])
   }
@@ -81,6 +89,7 @@ if (v8Missing().length) {
   if (v8Missing().length) { console.error(`still missing after the build:\n  ${v8Missing().join('\n  ')}`); process.exit(1) }
 }
 const bunRevision = out('bun', ['--revision'])
+if (mimalloc && mimalloc !== 'build' && !existsSync(mimalloc)) { console.error(`--mimalloc: no file ${mimalloc}`); process.exit(1) }
 if (!bunRevision) { console.error('bun not found on PATH (bun 1.5.0 expected)'); process.exit(1) }
 console.log(`v8: ${v8Repo}\nlo: ${loRepo}\nbun: ${bunRevision}${bunRevision.startsWith('1.5.0+9749a871a') ? '' : '  (NOT the 1.5.0 release the Docker runs used)'}`)
 
@@ -150,6 +159,31 @@ const aot = spawnSync('bun', ['compile', '--outfile=bin/bench-bun-aot-native', '
 if (aot.status !== 0) { console.log('bun compile failed: running without bun-aot'); configs = 'lo lo-v8p node26 bun' }
 console.log(`builds took ${((Date.now() - t0) / 60000).toFixed(1)} min`)
 
+// --- 2b. mimalloc for lo+mi and node+mi node26 ---
+let mimallocDylib = ''
+if (mimalloc === 'build') {
+  const ref = process.env.MIMALLOC_REF || 'v2.2.7'
+  const src = join(WORK, `mimalloc-${ref}`)
+  console.log(`\n===== mimalloc ${ref} (dylib, malloc override with zone + interpose)`)
+  if (!existsSync(join(src, 'src', 'static.c'))) {
+    rmSync(src, { recursive: true, force: true })
+    run('git', ['clone', '--depth', '1', '--branch', ref, 'https://github.com/microsoft/mimalloc', src])
+  }
+  // upstream's macOS settings (CMakeLists.txt): MI_MALLOC_OVERRIDE, MI_OSX_ZONE=1, MI_OSX_INTERPOSE=1,
+  // -fno-builtin-malloc, -ftls-model=initial-exec; -O3 -DNDEBUG as in the Docker image's build
+  run('clang', ['-O3', '-DNDEBUG', '-DMI_MALLOC_OVERRIDE', '-DMI_OSX_ZONE=1', '-DMI_OSX_INTERPOSE=1',
+    '-fno-builtin-malloc', '-ftls-model=initial-exec', '-Iinclude', '-dynamiclib',
+    '-install_name', '@rpath/libmimalloc.dylib', 'src/static.c', '-o', 'libmimalloc.dylib'], { cwd: src })
+  mimallocDylib = join(src, 'libmimalloc.dylib')
+} else if (mimalloc) {
+  mimallocDylib = mimalloc
+}
+if (mimallocDylib) {
+  // lo+mi next to lo, node+mi node26 next to node26
+  configs = configs.replace('lo lo-v8p', 'lo lo-mi lo-v8p').replace('node26', 'node26 node26-mi')
+  console.log(`mimalloc: ${mimallocDylib}`)
+}
+
 // --- 3. the benchmark ---
 console.log(`\n===== benchmark: ${configs}; ${chunks} chunks, ${rounds} rounds, ${passes} passes`)
 const host = out('hostname', ['-s']) || 'mac'
@@ -157,6 +191,7 @@ run('sh', ['experiments/tee-microtask/run.sh', chunks, rounds, passes], {
   cwd: ROOT,
   env: {
     ...process.env, CONFIGS: configs, HOST_NAME: `${host}-native`,
-    LO_BIN: 'bin/lo-webstreams-v8base', LO_V8P_BIN: 'bin/lo-webstreams-v8patched', AOT: 'bin/bench-bun-aot-native'
+    LO_BIN: 'bin/lo-webstreams-v8base', LO_V8P_BIN: 'bin/lo-webstreams-v8patched', AOT: 'bin/bench-bun-aot-native',
+    MIMALLOC_DYLIB: mimallocDylib
   }
 })

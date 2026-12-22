@@ -9,8 +9,8 @@ const variant = lo.getenv('WEBSTREAMS_VARIANT') || 'qm'
 if (variant !== 'qm' && variant !== 'pwr') throw new Error(`WEBSTREAMS_VARIANT: qm or pwr, not ${variant}`)
 Promise.all([
   import(`experiments/tee-microtask/webstreams-${variant}.js`), import('webstreams/scenarios.js'), import('common/measure.js'),
-  import('lib/proc.js') // lo's mem(), for RSS off Linux (common/measure.js use_rss)
-]).then(([web, scenarios, m, proc]) => m.use_rss(proc.mem) || scenarios.run(web.default, lo.getenv('BENCH_LABEL') || `lo ${variant}`, m.measure, {
+  import('common/lo_mem.js'), import('lib/proc.js') // memory off Linux (common/measure.js use_rss): macOS footprint, else lo's mem()
+]).then(([web, scenarios, m, lm, proc]) => m.use_rss(lm.footprint || proc.mem) || scenarios.run(web.default, lo.getenv('BENCH_LABEL') || `lo ${variant}`, m.measure, {
   chunks: Number(chunks) || 10000,
   rounds: Number(rounds) || 5,
   filter: filter ? new RegExp(filter) : null,

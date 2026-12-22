@@ -163,8 +163,11 @@ function median (a: number[]): number {
   return s[s.length >> 1]
 }
 
+// the Response scenario is disabled for now (2026-12-22), as in scenarios.js (RESPONSE_ENABLED there too)
+const RESPONSE_ENABLED: boolean = false
 for (const [name, scenario] of scenarios) {
   if (FILTER !== null && !FILTER.test(name)) continue
+  if (!RESPONSE_ENABLED && name.startsWith('Response')) continue
   Bun.gc(true)
   const bytes: number = CHUNK * scenario.chunks
   const got: number = await scenario.fn() // warmup, and the byte count check

@@ -125,7 +125,10 @@ export async function run (web, name, measure, { chunks = 10000, rounds = 5, fil
     }],
     'pipeThrough identity, fresh': ['fresh', () => drain(fresh_source().pipeThrough(new TransformStream()))]
   }
-  if (typeof Response !== 'function') delete scenarios['Response(stream).arrayBuffer() 32M']
+  // disabled for now (2026-12-22): only node and bun have it, so it can't be compared with lo; true turns it back on
+  // (also RESPONSE_ENABLED in bench.ts)
+  const RESPONSE_ENABLED = false
+  if (!RESPONSE_ENABLED || typeof Response !== 'function') delete scenarios['Response(stream).arrayBuffer() 32M']
 
   for (const [label, [kind, fn, n = CHUNKS]] of Object.entries(scenarios)) {
     if (filter && !filter.test(label)) continue

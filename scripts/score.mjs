@@ -30,7 +30,7 @@ const log = args.find(a => !a.startsWith('--')) || newest_log()
 // [name in the log, column label]
 // every configuration scripts/run.sh knows; the tables show only those present in the log
 let CFGS = [
-  ['lo', 'lo'], ['lo+bm', 'lo+bm'], ['lo pwr', 'lo pwr'], ['lo v8p', 'lo v8p'],
+  ['lo', 'lo'], ['lo+bm', 'lo+bm'], ['lo+mi', 'lo+mi'], ['lo pwr', 'lo pwr'], ['lo v8p', 'lo v8p'],
   ['node', 'node'], ['node+mi', 'node+mi'], ['node+bm', 'node+bm'],
   ['node+mi node26', 'node26'], ['node node26', 'n26-sys'], ['node+bm node26', 'n26+bm'],
   ['bun', 'bun'], ['bun-aot', 'bun-aot'], ['bun-ts', 'bun-ts'], ['bun node26', 'bun26']
@@ -145,6 +145,7 @@ const picked = {}
 // scores[table][config] = [{ score, scenario }]
 const lowest = { throughput: {}, per_core: {} }
 function score_table (key, value_of) {
+  const rows = [] // scores per config, one entry per scenario shown
   for (const [sc, label] of SCEN) {
     const values = CFGS.map(([c]) => {
       const r = runs[sc]?.[c]
@@ -156,14 +157,33 @@ function score_table (key, value_of) {
     ;(picked[key] ??= {})[sc] = values
     const scores = row(label, values, true, v => fmt_rate(v, sc))
     if (!scores) continue
+    rows.push(scores)
     scores.forEach((s, i) => { if (s !== null) (lowest[key][CFGS[i][0]] ??= []).push({ score: s, scenario: label }) })
   }
+  totals(rows)
+}
+
+// total score per config, and the totals scaled to the best = 100, over the scenarios every config in the table ran (so the sums compare: a
+// scenario only some runtimes have, like Response on an older log, is left out)
+function totals (rows) {
+  const common = rows.filter(scores => scores.every(s => s !== null))
+  if (!common.length) return
+  const sums = CFGS.map((_, i) => common.reduce((a, scores) => a + scores[i], 0))
+  const skipped = rows.length - common.length
+  emit(DIM + ''.padEnd(NAME_W) + '─'.repeat(COL_W * CFGS.length) + RESET)
+  emit(`total`.padEnd(NAME_W) + sums.map(s => BOLD + String(s).padStart(COL_W) + RESET).join('') +
+    `   ${DIM}${common.length} scenarios${skipped ? ` (${skipped} not run by every configuration left out)` : ''}${RESET}`)
+  // the totals scaled like the rows above: the best total = 100
+  const scaled = sums.map(s => Math.round(s / Math.max(...sums) * 100))
+  emit(`score`.padEnd(NAME_W) + scaled.map((v, i) => colour(v, sums[i] === Math.max(...sums)) + String(v).padStart(COL_W) + RESET).join('') +
+    `   ${DIM}total, best = 100${RESET}`)
 }
 
 const pick = median_mode ? 'median' : 'best'
 const legend = 'node: musl malloc · +mi: mimalloc preloaded · +bm: bun\'s allocator (bun_malloc), linked or preloaded\n' +
   'node26, n26+bm, bun26: node+mi, node+bm and bun running lo\'s bundle of Node 26\'s Web Streams\n' +
-  'n26-sys: node running that bundle on the system allocator (macOS native runs) · lo pwr, lo v8p: ' +
+  'n26-sys: node running that bundle on the system allocator (macOS native runs; there lo is on it too, lo+mi and\n' +
+  'node26 have mimalloc inserted with DYLD_INSERT_LIBRARIES) · lo pwr, lo v8p: ' +
   'experiments/tee-microtask variants'
 
 title(`Web Streams: peak throughput, % of the fastest in each scenario`,

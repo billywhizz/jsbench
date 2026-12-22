@@ -83,8 +83,10 @@ experiments/tee-microtask/run.sh 200000 5 5
 ```
 
 `run.sh` runs the configurations in `CONFIGS` interleaved (default `lo lo-pwr node26 bun bun-aot`; also `lo-qm`,
-`lo-qm-v8`, `lo-v8p`). `node26` is node running the same bundle as lo: `node+mi node26` with mimalloc preloaded on
-Linux (the Docker image), `node node26` on the system allocator elsewhere (macOS native).
+`lo-qm-v8`, `lo-v8p`, and on macOS `lo-mi`, `node26-mi`). `node26` is node running the same bundle as lo: `node+mi node26` with mimalloc preloaded on
+Linux (the Docker image), `node node26` on the system allocator elsewhere (macOS native). `lo-mi` and `node26-mi`
+(macOS only) insert `MIMALLOC_DYLIB` with `DYLD_INSERT_LIBRARIES` (labels `lo+mi`, `node+mi node26`); run.sh first
+checks with `MIMALLOC_VERBOSE=1` that mimalloc loads, and leaves out a configuration where it doesn't.
 on the scenarios matching `SCENARIO` (a regex, default all; `-e SCENARIO=tee` for tee only). The summary gives each
 scenario's medians, the per-pass ratios of each lo variant against lo and of lo against bun, and an overview of the
 variants against lo across all scenarios. It writes
@@ -99,6 +101,7 @@ compared with bun and bun AOT:
 
 ```sh
 node experiments/tee-microtask/mac-native.mjs        # expects ../v8 (just-js/v8) and ../lo checkouts; --v8/--lo to override
+node experiments/tee-microtask/mac-native.mjs --mimalloc build   # adds lo+mi and node+mi node26 (PREDICTIONS P4)
 ```
 
 - **V8:** if the v8 checkout has no saved monoliths yet, the script builds them first with that checkout's
@@ -107,12 +110,18 @@ node experiments/tee-microtask/mac-native.mjs        # expects ../v8 (just-js/v8
   that V8's monolith and patched headers in `v8/`, and runs `make lo`. Then `scripts/build-runtime.sh webstreams`
   builds `bin/lo-webstreams-v8{base,patched}`.
 - **bun:** `bun compile` builds `bin/bench-bun-aot-native`.
-- **The benchmark:** `run.sh` with `CONFIGS="lo lo-v8p node26 bun bun-aot"` (lo = V8 without the patch, lo v8p = with it).
+- **mimalloc (`--mimalloc build|<dylib>`):** `build` clones mimalloc v2.2.7 (`MIMALLOC_REF`), the Docker image's
+  version, into `.build/native/` and builds `libmimalloc.dylib` from `src/static.c` with upstream's macOS override
+  settings (`MI_MALLOC_OVERRIDE`, `MI_OSX_ZONE=1`, `MI_OSX_INTERPOSE=1`). A path uses that dylib instead (e.g.
+  Homebrew's, a different version). It adds `lo-mi` and `node26-mi` to the run.
+- **The benchmark:** `run.sh` with `CONFIGS="lo lo-v8p node26 bun bun-aot"` (lo = V8 without the patch, lo v8p = with it;
+  with `--mimalloc`, `lo lo-mi lo-v8p node26 node26-mi bun bun-aot`).
   Results go to `results/<host>-native-arm64/<date>-<time>-tee-microtask/`, the log to
   `.build/native/mac-native.log`.
 - **Caveats:**
-  - lo has no mimalloc here (macOS's malloc), so lo vs bun on the allocating rows isn't comparable with the Docker
-    runs; lo vs lo v8p is.
+  - lo has no mimalloc here (macOS's malloc) unless `--mimalloc` adds `lo+mi`, so lo vs bun on the allocating rows
+    isn't comparable with the Docker runs; lo vs lo v8p is.
+  - The Response scenario is disabled for now (`RESPONSE_ENABLED` in `webstreams/scenarios.js` and `bench.ts`).
   - lo's Makefile pins V8 15.9, but it compiles against 16.0 (`lo.cc`, `main.cc`, `core` and `system` were checked
     against the 16.0 headers with lo's own header patch applied, 2026-12-22). `kevents` (macOS only) wasn't checked.
 
@@ -312,6 +321,48 @@ otherwise it copies each profiled binary into `~/.debug`, ~355 MB for `bun-profi
       pass 5).
     - Candidates: thermal throttling (lo keeps a second core busy with V8's background threads), or the colima VM.
     - The test: lo alone, many runs in a row. Check before publishing Mac lo-vs-bun numbers.
+- **2026-12-22, arm64 native macOS, no Docker** (`results/Mac-native-arm64/2026-12-22-040420-tee-microtask/`,
+  `mac-native.mjs`, 1,000,000 chunks, 5 rounds, 5 passes; `lo` = V8 16.0, `lo v8p` = 16.0 + the use-counter patch,
+  both on macOS malloc; node 26.1, bun 1.5.0):
+  - **No drift natively.** Passes are within ~2% for every configuration (lo read loop 8.05, 7.97, 7.99, 7.91,
+    8.01 M/s; tee 2.42-2.51). So the pass-to-pass slowdown in the Docker runs comes from Docker/colima, not lo.
+  - **The use-counter patch, `lo v8p` / `lo`:** tee 1.021 (0.993-1.026), read() loop 1.014 (1.003-1.050). All the
+    other scenarios are 0.99-1.01 (noise). That fits the profile's estimate (11 ns of ~340 ns per chunk on tee, ~3%).
+    The microbenchmark gains (`Promise.withResolvers` -21%) are per call, and the streams make few such calls per
+    chunk.
+  - **lo ≈ node26 on the same JavaScript:** tee 1.05x, read() loop 1.06x, for await 1.08x, pipeTo 0.89-0.94x,
+    BYOB 0.92x. The two V8 embedders trade places by scenario.
+  - **lo against bun, native** (median of per-pass ratios; Docker 2026-12-22 run in brackets):
+    - tee 0.50 (0.57), read() loop 0.62 (0.66): further behind bun natively than in Docker. bun runs 29% faster on
+      tee natively than in Docker (4.98 vs 3.85 M/s), lo 16% faster (2.47 vs 2.14).
+    - for await 1.11, pipeTo 1.20-1.73, bytes default 3.8, BYOB 5.5, fresh rows 1.52-1.67: lo ahead.
+    - pipeThrough identity 0.88: bun ahead.
+    - **bun-aot is faster than bun JIT on the fresh rows natively** (read loop fresh 47.9 vs 25.8 GiB/s) and beats lo
+      there (lo / bun-aot 0.88-0.96). On the byte rows bun-aot is 2-3x bun JIT but still behind lo (0.55-0.61x).
+  - **bun JIT's kernel time on macOS:** sys 120-145% on the byte rows and ~70% on the fresh rows, against 14-21% and
+    7% for bun-aot. In Docker on the same machine bun's byte rows had 12% sys. So it's macOS-specific and
+    JIT-build-specific. Not explained. A hypothesis: bun's allocator returns memory to the OS eagerly on macOS (it
+    would fit the low RSS below), so the kernel spends time on page faults and decommits. The test: `/usr/bin/time -l`
+    (page faults, max RSS) on one byte-stream scenario for bun and bun-aot.
+  - **RSS (first run with lo's macOS RSS):**
+    - lo: 39-53 MiB on the stream rows, 263-375 MiB on the fresh rows.
+    - node26: 68-142 and 366-403 MiB.
+    - bun: 7.6-15 MiB, bun-aot 5-21 MiB; 58-77 MiB on read() loop fresh.
+    - **The runtimes report different counters on macOS, so these aren't comparable.** bun's
+      `process.memoryUsage().rss` is `task_info(TASK_VM_INFO).phys_footprint` on macOS (bun source,
+      `src/jsc/bindings/BunProcess.cpp` `getRSS`; Activity Monitor's number), as is libuv's
+      `uv_resident_set_memory` from 1.53.0 (`darwin: report physical footprint as rss`). lo's `lib/proc.js` `mem()`
+      is `TASK_BASIC_INFO` `resident_size`.
+      - The footprint leaves out clean file-backed pages such as the executable's code, and counts compressed memory.
+        bun's binary is large, so in Docker on Linux, where RSS includes the code pages, the same bun reported
+        40-46 MiB.
+      - node26's counter depends on its bundled libuv (`node -p process.versions.uv`: footprint if ≥ 1.53.0).
+      - Not huge pages: macOS on arm64 has no superpages for user memory, and on Linux transparent huge pages are
+        counted in RSS (only hugetlbfs pages aren't).
+      - **Fixed after this run:** lo now reports the footprint on macOS too (`common/lo_mem.js`, `TASK_VM_INFO`
+        through lo's mach binding), so from the next native run lo and bun use the same counter. lo's figures in this
+        run are `resident_size`.
+    - lo's bytes default reader: 50 MiB here, 205 MiB in Docker (mimalloc there, macOS malloc here).
 - **Conclusion:** on both architectures, queueing tee's microtask without a promise makes Node's JavaScript tee
   slower on V8, not faster. The throwaway promise isn't where the gap to bun comes from. The gap is about 100 ns per
   chunk on arm64. Next: a CPU profile of lo against bun on this scenario on arm64.

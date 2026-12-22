@@ -69,6 +69,34 @@ Written 2026-12-19, after the runs that refuted P2 and before any run that tests
   and the V8 version (lo built on V8 14.6, if feasible).
 - **Status:** not tested.
 
+## P4. On macOS, mimalloc puts lo further ahead on the byte stream and level with bun-aot on the fresh rows
+
+Written 2026-12-22, after the first native macOS run (`results/Mac-native-arm64/2026-12-22-040420-tee-microtask/`)
+and before any run with mimalloc on macOS. The prediction is the user's; the counter-expectation is Claude's.
+
+- **Observation that motivates it:** natively, lo and node26 run on macOS's malloc; bun has its own allocator built
+  in. On the allocating rows lo spends a lot of time in the kernel: bytes: default reader 20% sys, the fresh rows
+  26-30%. Its shared rows have 0-1%, and in Docker with mimalloc the same rows had 1-2%. Per core (rate / (usr +
+  sys)), lo scores 100 on bytes: default and 86-92 against bun-aot on the three fresh rows.
+- **Hypothesis:** that kernel time is macOS's allocator returning and re-faulting memory, and mimalloc (which keeps
+  freed memory for reuse) removes it.
+- **Test:** `mac-native.mjs --mimalloc build`: `lo+mi` and `node+mi node26` are the same binaries as `lo` and
+  `node node26` with mimalloc 2.2.7 inserted by `DYLD_INSERT_LIBRARIES`, interleaved in the same run.
+- **Prediction (the user):**
+  1. bytes: default reader: lo+mi pulls further ahead. lo+mi / lo ≥ 1.05 per core, throughput not lower, and lo+mi
+     still the best configuration on that row.
+  2. The three fresh rows: lo+mi level with bun-aot, lo+mi / bun-aot ≥ 0.97 per core and in throughput on each row.
+- **Counter-expectation (Claude):** 1 holds. 2 holds only partly. On the fresh rows lo's total CPU per chunk was about
+  the same in Docker with mimalloc as natively (~105% vs ~108%), so the time may move rather than go away: every
+  fresh chunk needs zeroed memory, which the kernel provides on first touch with macOS's malloc and `calloc` provides
+  in user space with mimalloc. Expected: lo+mi's sys% on those rows below 5%, but lo+mi / bun-aot still under 0.95
+  per core on at least two of the three rows.
+- **Also recorded:** node+mi node26 / node node26, sys% and RSS for every configuration on the allocating rows.
+- **Validity check:** run.sh starts each binary once with `MIMALLOC_VERBOSE=1` and leaves out a configuration where
+  mimalloc doesn't load. If `node+mi node26` is missing from the run, node's signature blocked the insert, and only
+  part 1 and 2 for lo are tested.
+- **Status:** not tested.
+
 ## Observations without a prediction (from the 2026-12-19 runs; candidates for future predictions)
 
 - bun's AOT executables (`bun-aot`, `bun-ts`) beat bun's JIT on the allocating rows: 1.05-1.26x on x86, 1.22-1.80x on

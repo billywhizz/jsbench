@@ -30,6 +30,7 @@ echo "node: $(v ${NODE:-node} -p 'process.version + " v8 " + process.versions.v8
 echo "bun: $(v ${BUN:-bun} --revision)"
 echo "lo runtime: $(v ${LO_BIN:-bin/lo-webstreams} --version)"
 echo "MIMALLOC_SO: ${MIMALLOC_SO:-unset}"
+echo "MIMALLOC_DYLIB: ${MIMALLOC_DYLIB:-unset}"
 echo "BUN_MALLOC_SO: ${BUN_MALLOC_SO:-unset}"
 echo "lo+bm runtime: $(v ${LO_BM_BIN:-bin/lo-webstreams-bm} --version)"
 command -v apk > /dev/null 2>&1 && echo "apk mimalloc2: $(apk info -v mimalloc2 2>/dev/null | head -1)"

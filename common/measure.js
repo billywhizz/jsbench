@@ -3,15 +3,16 @@
 //   is getrusage; lo: lo.core.getrusage), as a percentage of the wall time between start() and end(): 100 = one core
 //   busy the whole time, more when GC or compiler threads run alongside
 // - RSS: resident set size at end() (node and bun: process.memoryUsage().rss; lo: /proc/self/statm on Linux,
-//   elsewhere lo's lib/proc.js mem() when the runtime entry passes it with use_rss(), e.g. task_info on macOS)
+//   elsewhere what the runtime entry passes with use_rss()). On macOS all three report the physical footprint
+//   (task_info(TASK_VM_INFO).phys_footprint): bun always, node with libuv >= 1.53.0, lo through common/lo_mem.js.
 //
 //   const m = measure.start()   ...   const { usr, sys, total, rss, elapsed } = m.end()
 //
 // No other side effects: nothing is added to globalThis.
 
-// lo off Linux (macOS, Windows): the lo runtime entry passes lo's own lib/proc.js mem() here (use_rss), the same
-// function lo's lib/bench.js reports (macOS: task_info(TASK_BASIC_INFO) through the mach binding). measure.js can't
-// import it itself: this file also runs on node and bun. On Linux, lo keeps /proc/self/statm with the real page size
+// lo off Linux (macOS, Windows): the lo runtime entry passes a function here (use_rss): on macOS common/lo_mem.js
+// footprint() (phys_footprint, as bun and libuv report), on Windows lo's lib/proc.js mem(). measure.js can't import
+// them itself: this file also runs on node and bun. On Linux, lo keeps /proc/self/statm with the real page size
 // (lib/proc.js assumes 4 KiB pages).
 let lo_rss = null
 export function use_rss (fn) { lo_rss = fn }

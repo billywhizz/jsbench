@@ -11,6 +11,11 @@
 #   node26    node running the same bundle as lo (WEBSTREAMS_IMPL=node): label "node+mi node26" with MIMALLOC_SO preloaded
 #             on Linux (the Docker image, as in scripts/run.sh), else "node node26" (system allocator, e.g. macOS)
 #   bun bun-aot  bun's native Web Streams, JIT and bin/bench-bun-aot
+#   lo-mi node26-mi  macOS only: lo (LO_BIN) and node26 with MIMALLOC_DYLIB (a libmimalloc.dylib built with malloc
+#             override, MI_OSX_ZONE and MI_OSX_INTERPOSE) inserted by DYLD_INSERT_LIBRARIES, labels "lo+mi" and
+#             "node+mi node26"; compare with lo and node26 on macOS's malloc. Before the run each is started once with
+#             MIMALLOC_VERBOSE=1 to check mimalloc really loads (macOS ignores DYLD_* for binaries under the hardened
+#             runtime that don't allow it); a configuration where it doesn't is left out, with a message.
 #
 #   experiments/tee-microtask/run.sh [chunks] [rounds] [passes]        (defaults 200000 5 5)
 #   docker run --rm --privileged --memory=4g --cpuset-cpus=2,3 -e HOST_NAME=$(hostname) \
@@ -22,7 +27,7 @@
 cd "$(dirname "$0")/../.."
 CHUNKS=${1:-200000} ROUNDS=${2:-5} PASSES=${3:-5}
 LO_BIN=${LO_BIN:-bin/lo-webstreams} LO_QM_BIN=${LO_QM_BIN:-bin/lo-webstreams-qm} LO_V8P_BIN=${LO_V8P_BIN:-}
-BUN=${BUN:-bun} AOT=${AOT:-bin/bench-bun-aot} NODE=${NODE:-node} MIMALLOC_SO=${MIMALLOC_SO:-}
+BUN=${BUN:-bun} AOT=${AOT:-bin/bench-bun-aot} NODE=${NODE:-node} MIMALLOC_SO=${MIMALLOC_SO:-} MIMALLOC_DYLIB=${MIMALLOC_DYLIB:-}
 CONFIGS=${CONFIGS:-"lo lo-pwr node26 bun bun-aot"}
 SCENARIO=${SCENARIO:-.}
 CPUS=${CPUS-}
@@ -32,7 +37,7 @@ PIN=""
 if [ -n "$CPUS" ] && command -v taskset > /dev/null 2>&1; then PIN="taskset -c $CPUS"; fi
 NICE_STATE="not applied (no CAP_SYS_NICE)"
 if [ "$(nice -n -20 nice 2>/dev/null)" = "-20" ]; then PIN="nice -n -20 $PIN"; NICE_STATE="-20"; fi
-export CHUNKS ROUNDS PASSES CONFIGS LO_BIN NICE_STATE CPUS BUN AOT NODE MIMALLOC_SO
+export CHUNKS ROUNDS PASSES CONFIGS LO_BIN NICE_STATE CPUS BUN AOT NODE MIMALLOC_SO MIMALLOC_DYLIB
 scripts/env.sh > "$OUT/env.txt" 2>&1
 if [ ! -f /.dockerenv ] && [ -w /sys/fs/cgroup/cgroup.subtree_control ]; then
   MEM_MAX=${MEM_MAX:-1G} . scripts/limit.sh
@@ -42,12 +47,28 @@ fi
 # check only the binaries the chosen configurations use
 for c in $CONFIGS; do
   case $c in
-    lo) b=$LO_BIN ;; lo-pwr|lo-qm|lo-qm-v8) b=$LO_QM_BIN ;; lo-v8p) b=$LO_V8P_BIN ;; bun-aot) b=$AOT ;; *) continue ;;
+    lo|lo-mi) b=$LO_BIN ;; lo-pwr|lo-qm|lo-qm-v8) b=$LO_QM_BIN ;; lo-v8p) b=$LO_V8P_BIN ;; bun-aot) b=$AOT ;; *) continue ;;
   esac
   [ -n "$b" ] && [ -x "$b" ] || { echo "missing binary for $c: '$b' (see experiments/tee-microtask/README.md)" >&2; exit 1; }
 done
 case " $CONFIGS " in *" bun "*) command -v "$BUN" > /dev/null 2>&1 || { echo "no $BUN on PATH" >&2; exit 1; } ;; esac
-case " $CONFIGS " in *" node26 "*) command -v "$NODE" > /dev/null 2>&1 || { echo "no $NODE on PATH" >&2; exit 1; } ;; esac
+case " $CONFIGS " in *" node26 "*|*" node26-mi "*) command -v "$NODE" > /dev/null 2>&1 || { echo "no $NODE on PATH" >&2; exit 1; } ;; esac
+# lo-mi, node26-mi: macOS, a dylib, and mimalloc actually loaded (it prints "mimalloc: ..." lines with MIMALLOC_VERBOSE=1);
+# env must be the last hop before the binary: macOS strips DYLD_* when it starts a system-protected one like /usr/bin/env
+mi_loads () { env DYLD_INSERT_LIBRARIES="$MIMALLOC_DYLIB" MIMALLOC_VERBOSE=1 "$@" 2>&1 | grep -q '^mimalloc: '; }
+case " $CONFIGS " in *" lo-mi "*|*" node26-mi "*)
+  [ "$(uname -s)" = Darwin ] || { echo "lo-mi, node26-mi: macOS only (on Linux, lo links mimalloc at build time and node26 preloads MIMALLOC_SO)" >&2; exit 1; }
+  [ -f "$MIMALLOC_DYLIB" ] || { echo "lo-mi, node26-mi: MIMALLOC_DYLIB '$MIMALLOC_DYLIB' is not a file" >&2; exit 1; }
+  keep=""
+  for c in $CONFIGS; do
+    case $c in
+      lo-mi) mi_loads "$LO_BIN" --version || { echo "lo-mi left out: mimalloc doesn't load into $LO_BIN" >&2; continue; } ;;
+      node26-mi) mi_loads "$NODE" -e 0 || { echo "node26-mi left out: mimalloc doesn't load into $NODE (hardened runtime?)" >&2; continue; } ;;
+    esac
+    keep="$keep $c"
+  done
+  CONFIGS=${keep# } ;;
+esac
 
 run_config () {
   case $1 in
@@ -64,6 +85,9 @@ run_config () {
       else
         limited $PIN env WEBSTREAMS_IMPL=node BENCH_LABEL="node node26" "$NODE" --expose-gc webstreams/bench.mjs $CHUNKS $ROUNDS "$SCENARIO"
       fi ;;
+    lo-mi) limited $PIN env DYLD_INSERT_LIBRARIES="$MIMALLOC_DYLIB" BENCH_LABEL="lo+mi" "$LO_BIN" $CHUNKS $ROUNDS "$SCENARIO" ;;
+    node26-mi) limited $PIN env DYLD_INSERT_LIBRARIES="$MIMALLOC_DYLIB" WEBSTREAMS_IMPL=node BENCH_LABEL="node+mi node26" \
+      "$NODE" --expose-gc webstreams/bench.mjs $CHUNKS $ROUNDS "$SCENARIO" ;;
     bun) limited $PIN "$BUN" webstreams/bench.mjs $CHUNKS $ROUNDS "$SCENARIO" ;;
     bun-aot) limited $PIN env BENCH_LABEL=bun-aot "$AOT" $CHUNKS $ROUNDS "$SCENARIO" ;;
     *) echo "# unknown configuration $1" ;;
