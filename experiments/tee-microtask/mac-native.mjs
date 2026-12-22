@@ -21,7 +21,7 @@
 // it compiles against (checked: lo.cc, main.cc, core, system with lo's patched 16.0 headers, 2026-12-22).
 // The whole output is also written to .build/native/mac-native.log.
 import { spawnSync } from 'node:child_process'
-import { existsSync, mkdirSync, writeFileSync, rmSync, renameSync } from 'node:fs'
+import { existsSync, mkdirSync, writeFileSync, rmSync, renameSync, readdirSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 
 const ROOT = resolve(new URL('../..', import.meta.url).pathname)
@@ -61,7 +61,8 @@ function run (cmd, args, opts = {}) {
     process.exit(r.status || 1)
   }
 }
-const out = (cmd, args) => (spawnSync(cmd, args, { encoding: 'utf8' }).stdout || '').trim()
+// captured output: raise spawnSync's 1 MB default (past it the child is killed), e.g. for nm on an archive
+const out = (cmd, args) => (spawnSync(cmd, args, { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 }).stdout || '').trim()
 
 // --- checks ---
 if (process.platform !== 'darwin') { console.error('this is the macOS native run: run it on macOS'); process.exit(1) }
@@ -87,6 +88,32 @@ console.log(`v8: ${v8Repo}\nlo: ${loRepo}\nbun: ${bunRevision}${bunRevision.star
 const macArch = out('sysctl', ['-n', 'hw.optional.arm64']) === '1' ? 'arm64' : 'x64'
 console.log(`architecture: ${macArch}${process.arch !== macArch ? ` (this node is ${process.arch}: Rosetta?)` : ''}`)
 
+// V8 16.0 on arm64 compiles an SME2 path (Uint8ArrayToHexFastWithSME2, src/objects/simd.cc) whose prologue calls
+// __arm_tpidr2_save, a compiler-rt routine. V8's own links get it from Chromium's clang; Xcode's compiler-rt lacks it
+// (undefined ___arm_tpidr2_save linking lo, 2026-12-22). So link the compiler-rt archive of the clang that built V8.
+// candidates: Chromium's clang in the v8 checkout, then Homebrew's LLVM (brew install llvm); the first archive that
+// defines the symbol wins
+const candidates = []
+for (const lib of [join(v8Repo, 'v8', 'third_party', 'llvm-build', 'Release+Asserts', 'lib', 'clang'),
+  '/opt/homebrew/opt/llvm/lib/clang', '/usr/local/opt/llvm/lib/clang']) {
+  if (!existsSync(lib)) continue
+  for (const version of readdirSync(lib)) {
+    const p = join(lib, version, 'lib', 'darwin', 'libclang_rt.osx.a')
+    if (existsSync(p)) candidates.push(p)
+  }
+}
+const clangRt = candidates.find(p => out('nm', ['-g', p]).includes('___arm_tpidr2_save'))
+if (!clangRt) {
+  console.error('no compiler-rt archive defining ___arm_tpidr2_save (needed to link V8 16.0 on arm64).\n' +
+    (candidates.length ? `checked: ${candidates.join(', ')}\n` : '') +
+    `Looked in Chromium's clang (${join(v8Repo, 'v8', 'third_party', 'llvm-build')}) and Homebrew's LLVM; ` +
+    'installing it (brew install llvm) provides one.')
+  process.exit(1)
+}
+console.log(`compiler-rt for V8's SME2 code: ${clangRt}`)
+// lo's Makefile adds -L/opt/homebrew/lib on arm64; a LIB_DIRS on the command line replaces it, so repeat it
+const libDirs = `${macArch === 'arm64' ? '-L/opt/homebrew/lib ' : ''}${clangRt}`
+
 // --- 1. lo against each V8, then the jsbench runtime ---
 const t0 = Date.now()
 for (const label of ['base', 'patched']) {
@@ -107,11 +134,11 @@ for (const label of ['base', 'patched']) {
   // lo's Makefile defaults to ARCH=x64 (no detection): pass this Mac's (macArch), or an Apple silicon build compiles
   // x86_64 objects and fails to link against the arm64 V8 library. lib/build.js, for the runtime below, follows the lo
   // binary's arch.
-  run('make', ['-C', dest, `ARCH=${macArch}`, 'lo'], { env })
+  run('make', ['-C', dest, `ARCH=${macArch}`, `LIB_DIRS=${libDirs}`, 'lo'], { env })
   run(join(dest, 'lo'), ['--version'])
   // jsbench's runtime: lo build copies binding sources/objects into ./lib; clear them so nothing is reused across builds
   for (const b of ['core', 'system', 'kevents', 'epoll']) rmSync(join(ROOT, 'lib', b), { recursive: true, force: true })
-  run('sh', ['scripts/build-runtime.sh', 'webstreams'], { cwd: ROOT, env: { ...env, LO_HOME: dest } })
+  run('sh', ['scripts/build-runtime.sh', 'webstreams'], { cwd: ROOT, env: { ...env, LO_HOME: dest, LO_EXTRA_LINK_ARGS: clangRt } })
   renameSync(join(ROOT, 'bin', 'lo-webstreams'), join(ROOT, 'bin', `lo-webstreams-v8${label}`))
   console.log(`built: bin/lo-webstreams-v8${label}`)
 }
