@@ -1,0 +1,19 @@
+bun-aot      read() loop, fresh                   50768 MiB/s     1231 ns usr  92% sys   8% rss   28.3 MiB
+        7.36 real         6.80 user         0.56 sys
+            40419328  maximum resident set size
+                   0  average shared memory size
+                   0  average unshared data size
+                   0  average unshared stack size
+                3772  page reclaims
+                  45  page faults
+                   0  swaps
+                   0  block input operations
+                   0  block output operations
+                   0  messages sent
+                   0  messages received
+                   0  signals received
+                   0  voluntary context switches
+                1384  involuntary context switches
+         95234901626  instructions retired
+         29880620363  cycles elapsed
+            29655664  peak memory footprint
