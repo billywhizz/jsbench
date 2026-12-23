@@ -2,11 +2,15 @@
 // (best = 100), in ANSI colour (best bright green, 90-99 green, 50-89 yellow, under 50 bright red):
 //   1. peak throughput: each configuration's best pass (--median: the median pass), plus RSS (lower is better: 100 =
 //      least memory; per configuration the lowest pass of each scenario, then the median over the group of rows)
-//   2. peak throughput per CPU core: each pass's rate / ((usr + sys) / 100), best pass. CPU is measured over all
+//   2. peak throughput per CPU core: each pass's rate / ((usr + sys) / 100), best pass (--median: the median pass). CPU is measured over all
 //      timed rounds of a scenario (getrusage, common/measure.js; logs from lo's old lib/bench.js used 10 ms ticks).
 //   3. consistency: each configuration's lowest score in tables 1 and 2, and where
 //
 //   node scripts/score.mjs [run.log] [--median]      (default: the newest results/*/*/run.log)
+//
+// --median scores each configuration by its median pass instead of its best, in tables 1 and 2: one unusually fast
+// pass then doesn't set the 100. Each configuration's median is taken on its own, so a score is the ratio of two
+// medians, not the median of per-pass ratios that experiments/tee-microtask/summary.mjs prints.
 import { readFileSync, readdirSync, existsSync } from 'node:fs'
 import { join } from 'node:path'
 
@@ -32,8 +36,8 @@ const log = args.find(a => !a.startsWith('--')) || newest_log()
 let CFGS = [
   ['lo', 'lo'], ['lo+bm', 'lo+bm'], ['lo+mi', 'lo+mi'], ['lo pwr', 'lo pwr'], ['lo v8p', 'lo v8p'],
   ['node', 'node'], ['node+mi', 'node+mi'], ['node+bm', 'node+bm'],
-  ['node+mi node26', 'node26'], ['node node26', 'n26-sys'], ['node+bm node26', 'n26+bm'],
-  ['bun', 'bun'], ['bun-aot', 'bun-aot'], ['bun-ts', 'bun-ts'], ['bun node26', 'bun26']
+  ['node+mi node26', 'node26'], ['node node26', 'n26-sys'], ['node+mi node26 t1', 'node26-t1'], ['node node26 t1', 'n26-t1'], ['node+bm node26', 'n26+bm'],
+  ['bun', 'bun'], ['bun m1', 'bun m1'], ['bun-aot', 'bun-aot'], ['bun-ts', 'bun-ts'], ['bun node26', 'bun26']
 ]
 const SCEN = [
   ['read() loop', 'read() loop'],
@@ -152,7 +156,7 @@ function score_table (key, value_of) {
       if (!r) return null
       const v = r.map(value_of).filter(x => x !== null)
       if (!v.length) return null
-      return key === 'throughput' && median_mode ? median(v) : Math.max(...v)
+      return median_mode ? median(v) : Math.max(...v)
     })
     ;(picked[key] ??= {})[sc] = values
     const scores = row(label, values, true, v => fmt_rate(v, sc))
@@ -184,9 +188,10 @@ const legend = 'node: musl malloc · +mi: mimalloc preloaded · +bm: bun\'s allo
   'node26, n26+bm, bun26: node+mi, node+bm and bun running lo\'s bundle of Node 26\'s Web Streams\n' +
   'n26-sys: node running that bundle on the system allocator (macOS native runs; there lo is on it too, lo+mi and\n' +
   'node26 have mimalloc inserted with DYLD_INSERT_LIBRARIES) · lo pwr, lo v8p: ' +
-  'experiments/tee-microtask variants'
+  'experiments/tee-microtask variants · bun m1: one GC marker (BUN_JSC_numberOfGCMarkers=1) · ' +
+  'n26-t1, node26-t1: one V8 worker thread (--v8-pool-size=1)'
 
-title(`Web Streams: peak throughput, % of the fastest in each scenario`,
+title(`Web Streams: ${median_mode ? 'median' : 'peak'} throughput, % of the fastest in each scenario`,
   `${pick} of ${passes} passes; chunks/s (64 KiB chunks) or MiB/s; RSS rows: lower is better, 100 = least memory`)
 header()
 score_table('throughput', r => r.rate)
@@ -198,8 +203,8 @@ for (const [label, scs] of RSS_GROUPS) {
 }
 
 emit()
-title(`Web Streams: peak throughput per CPU core, % of the most efficient in each scenario`,
-  `best of ${passes} passes; rate / (usr + sys) in cores; CPU from getrusage over the timed rounds`)
+title(`Web Streams: ${median_mode ? 'median' : 'peak'} throughput per CPU core, % of the most efficient in each scenario`,
+  `${pick} of ${passes} passes; rate / (usr + sys) in cores; CPU from getrusage over the timed rounds`)
 header()
 score_table('per_core', r => r.cores > 0 ? r.rate / r.cores : null)
 

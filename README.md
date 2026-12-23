@@ -27,6 +27,7 @@ More to come from the same work: node:stream in memory and over unix sockets, UD
 | note | what |
 |---|---|
 | [AOT and JIT for JavaScript](notes/aot-and-jit.md) | where each pays off: what the Web Streams benchmark measured about bun's AOT compiler (types can't vouch for values passed in from native code), where whole-program AOT earns its place, and the cold-start test that would show its side |
+| [bun on a many-core Mac: GC markers](notes/bun-gc-markers.md) | bun's JIT build on a 16-core M3 Max: ~97,000 tiny eden collections per run each fan out to 7 marker threads; `BUN_JSC_numberOfGCMarkers=1` makes allocating stream rows up to 4.1x faster |
 
 ## Running it
 

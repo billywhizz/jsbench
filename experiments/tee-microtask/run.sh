@@ -11,6 +11,10 @@
 #   node26    node running the same bundle as lo (WEBSTREAMS_IMPL=node): label "node+mi node26" with MIMALLOC_SO preloaded
 #             on Linux (the Docker image, as in scripts/run.sh), else "node node26" (system allocator, e.g. macOS)
 #   bun bun-aot  bun's native Web Streams, JIT and bin/bench-bun-aot
+#   bun-m1    bun with BUN_JSC_numberOfGCMarkers=1: no parallel GC marking helpers (JSC sizes that pool by cores;
+#             on a 16-core M3 Max its fan-out cost bun 4x on bytes: BYOB), label "bun m1"
+#   node26-t1 node26 with --v8-pool-size=1: one V8 worker thread instead of node's default 4 (lo's runtime config uses
+#             2), label "node node26 t1" ("node+mi node26 t1" on Linux with MIMALLOC_SO)
 #   lo-mi node26-mi  macOS only: lo (LO_BIN) and node26 with MIMALLOC_DYLIB (a libmimalloc.dylib built with malloc
 #             override, MI_OSX_ZONE and MI_OSX_INTERPOSE) inserted by DYLD_INSERT_LIBRARIES, labels "lo+mi" and
 #             "node+mi node26"; compare with lo and node26 on macOS's malloc. Before the run each is started once with
@@ -51,8 +55,8 @@ for c in $CONFIGS; do
   esac
   [ -n "$b" ] && [ -x "$b" ] || { echo "missing binary for $c: '$b' (see experiments/tee-microtask/README.md)" >&2; exit 1; }
 done
-case " $CONFIGS " in *" bun "*) command -v "$BUN" > /dev/null 2>&1 || { echo "no $BUN on PATH" >&2; exit 1; } ;; esac
-case " $CONFIGS " in *" node26 "*|*" node26-mi "*) command -v "$NODE" > /dev/null 2>&1 || { echo "no $NODE on PATH" >&2; exit 1; } ;; esac
+case " $CONFIGS " in *" bun "*|*" bun-m1 "*) command -v "$BUN" > /dev/null 2>&1 || { echo "no $BUN on PATH" >&2; exit 1; } ;; esac
+case " $CONFIGS " in *" node26 "*|*" node26-mi "*|*" node26-t1 "*) command -v "$NODE" > /dev/null 2>&1 || { echo "no $NODE on PATH" >&2; exit 1; } ;; esac
 # lo-mi, node26-mi: macOS, a dylib, and mimalloc actually loaded (it prints "mimalloc: ..." lines with MIMALLOC_VERBOSE=1);
 # env must be the last hop before the binary: macOS strips DYLD_* when it starts a system-protected one like /usr/bin/env
 mi_loads () { env DYLD_INSERT_LIBRARIES="$MIMALLOC_DYLIB" MIMALLOC_VERBOSE=1 "$@" 2>&1 | grep -q '^mimalloc: '; }
@@ -88,6 +92,15 @@ run_config () {
     lo-mi) limited $PIN env DYLD_INSERT_LIBRARIES="$MIMALLOC_DYLIB" BENCH_LABEL="lo+mi" "$LO_BIN" $CHUNKS $ROUNDS "$SCENARIO" ;;
     node26-mi) limited $PIN env DYLD_INSERT_LIBRARIES="$MIMALLOC_DYLIB" WEBSTREAMS_IMPL=node BENCH_LABEL="node+mi node26" \
       "$NODE" --expose-gc webstreams/bench.mjs $CHUNKS $ROUNDS "$SCENARIO" ;;
+    node26-t1)
+      if [ "$(uname -s)" = Linux ] && [ -n "$MIMALLOC_SO" ] && [ -f "$MIMALLOC_SO" ]; then
+        limited $PIN env LD_PRELOAD="$MIMALLOC_SO" WEBSTREAMS_IMPL=node BENCH_LABEL="node+mi node26 t1" \
+          "$NODE" --expose-gc --v8-pool-size=1 webstreams/bench.mjs $CHUNKS $ROUNDS "$SCENARIO"
+      else
+        limited $PIN env WEBSTREAMS_IMPL=node BENCH_LABEL="node node26 t1" "$NODE" --expose-gc --v8-pool-size=1 \
+          webstreams/bench.mjs $CHUNKS $ROUNDS "$SCENARIO"
+      fi ;;
+    bun-m1) limited $PIN env BUN_JSC_numberOfGCMarkers=1 BENCH_LABEL="bun m1" "$BUN" webstreams/bench.mjs $CHUNKS $ROUNDS "$SCENARIO" ;;
     bun) limited $PIN "$BUN" webstreams/bench.mjs $CHUNKS $ROUNDS "$SCENARIO" ;;
     bun-aot) limited $PIN env BENCH_LABEL=bun-aot "$AOT" $CHUNKS $ROUNDS "$SCENARIO" ;;
     *) echo "# unknown configuration $1" ;;

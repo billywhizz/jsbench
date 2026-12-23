@@ -95,6 +95,48 @@ and before any run with mimalloc on macOS. The prediction is the user's; the cou
 - **Validity check:** run.sh starts each binary once with `MIMALLOC_VERBOSE=1` and leaves out a configuration where
   mimalloc doesn't load. If `node+mi node26` is missing from the run, node's signature blocked the insert, and only
   part 1 and 2 for lo are tested.
+- **Status: part 1 refuted, part 2 holds in throughput but not per core (2026-12-22,
+  `results/Mac-native-arm64/2026-12-22-190636-tee-microtask/`, 1,000,000 chunks, 5 passes).**
+  - mimalloc loaded into both lo and node: on every allocating row their sys time fell to 1-4% (from 18-30%), and
+    the RSS pattern changed (lo+mi bytes rows 127 MiB, lo 26 MiB).
+  - **1, bytes: default reader: refuted.** lo+mi / lo 0.746 (0.733-0.785, every pass), node+mi / node 0.806.
+    Kernel time is gone (19% → 1%) but user time grows by more: 703 → 959 ns per chunk. lo+mi is no longer the
+    best on that row (lo is); still 1.25x bun-aot. Docker's lo (mimalloc, 0.99 M/s) matched lo+mi (1.04 M/s), so
+    macOS's malloc is simply faster on this row. Why is not explained; a guess is how each zeroes 64 KiB
+    `calloc`s (kernel zero pages vs `memset` of reused memory), though the fresh rows allocate the same way
+    and gain. Test: a profile of lo and lo+mi on that row.
+  - **2, fresh rows:** lo+mi / lo 1.059-1.071 (every pass above 1). lo+mi / bun-aot, median of per-pass ratios:
+    read() loop 0.974, pipeTo 1.049, pipeThrough 0.984: **≥ 0.97 on all three in throughput.** Per core (rate /
+    (usr + sys) in each pass, median of per-pass ratios): 0.928, 0.999, 0.937: **below 0.97 on two of three.** lo+mi
+    uses 105% CPU on these rows and bun-aot 100%, so per core is the throughput ratio divided by 1.05.
+  - **Counter-expectation:** sys below 5% held (1%), and so did "under 0.95 per core on at least two rows" (0.928,
+    0.937). But the time didn't only move: total CPU per chunk fell ~7% (lo 107-108% → lo+mi 104%).
+  - Net effect over all 11 rows: none. Scores (total, best = 100): throughput lo 100, lo+mi 99; per core lo 100,
+    lo+mi 100. The fresh-row gains and the bytes-default loss cancel out.
+
+## P5. Fewer GC threads: bun gains a lot on the allocating rows, node only gains per core
+
+Written 2026-12-23, after the GC-marker diagnosis (`results/Mac-native-arm64/2026-12-23-023420-bun-gc-markers/`)
+and before any full run with `bun-m1` and `node26-t1`. The question is the user's; the predictions are Claude's.
+
+- **Background:** with JSC's default (7 marker helpers on a 16-core M3 Max), bun JIT runs ~97,000 tiny eden
+  collections per 6 M chunks on BYOB, and waking the helpers costs more than the marking: one marker made BYOB 4.1x
+  faster and read() loop fresh 1.75x. V8 sizes a scavenge by work instead: at most one task per MB of young
+  generation and per platform worker (node's default 4, lo's config 2), and workers join only while there's work
+  (`src/heap/scavenger.cc` `NumberOfScavengeTasks`, `ScavengerJobTask::GetMaxConcurrency`). node's 18-29% kernel
+  time on the allocating rows fell to 3-4% under mimalloc, so it was the allocator, not GC handoffs.
+- **Test:** a full native run with `bun-m1` (`BUN_JSC_numberOfGCMarkers=1`) and `node26-t1` (`--v8-pool-size=1`)
+  next to bun and node26.
+- **Predictions:**
+  1. bun m1 / bun: 0.95-1.05 on the six shared rows; ≥ 1.5 on bytes: default, BYOB and the three fresh rows.
+  2. bun m1's per-core total score (`score.mjs`) above bun-aot's.
+  3. node t1 / node26: 0.95-1.05 in throughput on every row: V8 doesn't fan out to idle helpers, so there's
+     nothing for one worker to save.
+  4. But node t1 uses less CPU on the allocating rows (node26: 180-235% on bytes: default and the fresh rows), so
+     its per-core scores there rise by ≥ 20%. That would also support P3: node's extra CPU is background GC work
+     that isn't on the main thread's critical path.
+- **If 3 fails low** (node t1 slower), node's background threads do work the main thread would otherwise wait for.
+  **If 4 fails** (CPU unchanged), the extra CPU isn't on V8's worker threads.
 - **Status:** not tested.
 
 ## Observations without a prediction (from the 2026-12-19 runs; candidates for future predictions)

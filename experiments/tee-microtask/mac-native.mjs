@@ -20,8 +20,9 @@
 //      put that V8's monolith and headers in its v8/, `make lo`; then build jsbench's lo runtime against it
 //      (scripts/build-runtime.sh webstreams) as bin/lo-webstreams-v8<label>
 //   2. bun compile webstreams/bench.mjs natively as bin/bench-bun-aot-native (skipped if bun can't)
-//   3. experiments/tee-microtask/run.sh with CONFIGS "lo lo-v8p node26 bun bun-aot": lo = V8 without the patch, lo v8p =
-//      with it, node26 = node running the same bundle (system allocator, label "node node26"), all scenarios, interleaved; results in results/<host>-native-arm64/<date>-<time>-tee-microtask/
+//   3. experiments/tee-microtask/run.sh with CONFIGS "lo lo-v8p node26 node26-t1 bun bun-m1 bun-aot": lo = V8 without the
+//      patch, lo v8p = with it, node26 = node running the same bundle (system allocator, label "node node26"), node26-t1 =
+//      the same with one V8 worker thread, bun-m1 = bun with one GC marker (PREDICTIONS P5), all scenarios, interleaved; results in results/<host>-native-arm64/<date>-<time>-tee-microtask/
 // Notes: lo here has no mimalloc (macOS's malloc), unlike the Docker image, so lo-vs-bun on the allocating rows isn't
 // comparable with the Docker results; lo vs lo v8p is. lo's Makefile says V8 15.9 but this links 16.0, whose headers
 // it compiles against (checked: lo.cc, main.cc, core, system with lo's patched 16.0 headers, 2026-12-22).
@@ -153,10 +154,11 @@ for (const label of ['base', 'patched']) {
 }
 
 // --- 2. bun AOT, natively ---
-let configs = 'lo lo-v8p node26 bun bun-aot'
+// bun-m1 and node26-t1: bun with one GC marker, node with one V8 worker thread (run.sh); no build needed
+let configs = 'lo lo-v8p node26 node26-t1 bun bun-m1 bun-aot'
 console.log('\n===== bun AOT (native)')
 const aot = spawnSync('bun', ['compile', '--outfile=bin/bench-bun-aot-native', 'webstreams/bench.mjs'], { cwd: ROOT, stdio: 'inherit' })
-if (aot.status !== 0) { console.log('bun compile failed: running without bun-aot'); configs = 'lo lo-v8p node26 bun' }
+if (aot.status !== 0) { console.log('bun compile failed: running without bun-aot'); configs = 'lo lo-v8p node26 node26-t1 bun bun-m1' }
 console.log(`builds took ${((Date.now() - t0) / 60000).toFixed(1)} min`)
 
 // --- 2b. mimalloc for lo+mi and node+mi node26 ---
@@ -180,7 +182,7 @@ if (mimalloc === 'build') {
 }
 if (mimallocDylib) {
   // lo+mi next to lo, node+mi node26 next to node26
-  configs = configs.replace('lo lo-v8p', 'lo lo-mi lo-v8p').replace('node26', 'node26 node26-mi')
+  configs = configs.replace('lo lo-v8p', 'lo lo-mi lo-v8p').replace('node26 ', 'node26 node26-mi ')
   console.log(`mimalloc: ${mimallocDylib}`)
 }
 

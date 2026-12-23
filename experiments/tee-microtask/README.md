@@ -114,8 +114,9 @@ node experiments/tee-microtask/mac-native.mjs --mimalloc build   # adds lo+mi an
   version, into `.build/native/` and builds `libmimalloc.dylib` from `src/static.c` with upstream's macOS override
   settings (`MI_MALLOC_OVERRIDE`, `MI_OSX_ZONE=1`, `MI_OSX_INTERPOSE=1`). A path uses that dylib instead (e.g.
   Homebrew's, a different version). It adds `lo-mi` and `node26-mi` to the run.
-- **The benchmark:** `run.sh` with `CONFIGS="lo lo-v8p node26 bun bun-aot"` (lo = V8 without the patch, lo v8p = with it;
-  with `--mimalloc`, `lo lo-mi lo-v8p node26 node26-mi bun bun-aot`).
+- **The benchmark:** `run.sh` with `CONFIGS="lo lo-v8p node26 node26-t1 bun bun-m1 bun-aot"` (lo = V8 without the patch,
+  lo v8p = with it; `node26-t1` = node with `--v8-pool-size=1`, `bun-m1` = bun with `BUN_JSC_numberOfGCMarkers=1`,
+  PREDICTIONS P5; `--mimalloc` adds `lo-mi` and `node26-mi`).
   Results go to `results/<host>-native-arm64/<date>-<time>-tee-microtask/`, the log to
   `.build/native/mac-native.log`.
 - **Caveats:**
@@ -363,6 +364,70 @@ otherwise it copies each profiled binary into `~/.debug`, ~355 MB for `bun-profi
         through lo's mach binding), so from the next native run lo and bun use the same counter. lo's figures in this
         run are `resident_size`.
     - lo's bytes default reader: 50 MiB here, 205 MiB in Docker (mimalloc there, macOS malloc here).
+- **2026-12-22, arm64 native macOS with mimalloc** (`results/Mac-native-arm64/2026-12-22-190636-tee-microtask/`,
+  `mac-native.mjs --mimalloc build`, mimalloc 2.2.7 by `DYLD_INSERT_LIBRARIES`; PREDICTIONS P4):
+  - mimalloc loaded: lo+mi and node+mi have 1-4% sys on the allocating rows, against 18-30% without it.
+  - **lo+mi / lo:** fresh rows 1.059-1.071, bytes: default reader **0.746**, everything else 0.98-1.02. node+mi /
+    node: fresh 1.058-1.109, bytes default 0.806.
+  - lo+mi / bun-aot on the fresh rows: 0.974, 1.049, 0.984 in throughput; per core 0.928, 0.999, 0.937 (medians of per-pass ratios; lo+mi uses 105% CPU there, bun-aot 100%).
+  - Overall no change: total scores lo 100, lo+mi 99 (throughput) and 100/100 (per core).
+  - **Memory, now the same counter for lo and bun (physical footprint):** lo 15-27 MiB on the stream rows
+    (resident_size had said 39-53), 226-285 MiB on the fresh rows; lo+mi 127 MiB on the byte rows, 180-205 on the
+    fresh rows; bun 8-15, bun-aot 5-21 MiB. node26 reports 69-403 MiB; whether that is the footprint depends on its
+    libuv version (not checked yet).
+  - Use-counter patch, repeated: lo v8p / lo within noise again (bytes default best pass 100 vs 97).
+- **2026-12-23, bun JIT's kernel time on macOS** (`results/Mac-native-arm64/2026-12-23-022201-bun-kernel/`, from
+  `scratch/run.sh`: `/usr/bin/time -l` and `sample`, bytes: BYOB and read() loop fresh, bun vs bun-aot):
+  - **Not memory:** page reclaims are about the same (bun 2,644, bun-aot 2,316 on BYOB), page faults 54 vs 45.
+    The guess that bun returns memory to macOS and faults it back is wrong.
+  - **Thread handoffs:** 4,233,510 involuntary context switches for bun on BYOB, against 2,630 for bun-aot
+    (read() loop fresh: 2,000,154 vs 1,384). BYOB: 18.9 s user + 22.0 s sys in 14.3 s, against 3.6 + 1.1 s in 4.7 s.
+  - **Who:** bun JIT runs 7 `JSC Helper Thread`s, bun-aot none (it has one `Heap Helper Thread`). Each helper
+    is in its work loop in ~58% of samples, where it spins and yields (`syscall_thread_switch`), wakes the
+    others (`__psynch_cvsignal`) and waits (`__psynch_cvwait`, `__ulock_wait2`).
+  - **The main thread** is in `__psynch_cvwait` in 24% of samples and `__psynch_cvsignal` in 21%: about half
+    its time handing work to the helpers or waiting for them, against ~0% on bun-aot.
+  - **What the helpers are, an inference:** the pattern (a pool that sleeps, then short bursts in which all
+    threads wake together, only on the rows that allocate a 64 KiB buffer per chunk) fits JSC's parallel GC marking.
+    bun's binary is stripped, so the stacks have no names. bun sets `largeHeapSize` to 8 MiB so that eden
+    collections start sooner (`ZigGlobalObject.cpp` `JSCInitialize`, bun source in
+    `repos/ts-sema/work/bun`), which would mean many small collections, each paying the wake-up of 7 helpers.
+  - **Not explained:** why bun-aot has no helper pool (it may collect less often, or start the helpers lazily),
+    and why the same bun JIT in Docker had 7-16% sys (perhaps fewer CPUs visible in the VM, so fewer markers).
+  - **The test:** `BUN_JSC_numberOfGCMarkers=1` (a single marker, no helpers) on bun JIT, the same rows. If the
+    sys time and context switches disappear and throughput rises, it's the parallel-marking handoff.
+    `BUN_JSC_logGC=1` would count the collections (bun JIT only: a compiled executable exits on BUN_JSC_
+    options outside its allowed list, and `logGC` isn't on it; `numberOfGCMarkers` is).
+- **2026-12-23, confirmed: JSC's parallel GC marking** (`results/Mac-native-arm64/2026-12-23-023420-bun-gc-markers/`,
+  `BUN_JSC_numberOfGCMarkers`, 1,000,000 chunks, one run each; the M3 Max has 16 cores, and JSC's default ran 7
+  helper threads):
+
+  | | BYOB chunks/s | usr / sys | context switches | read() loop fresh MiB/s | usr / sys | context switches |
+  |---|---|---|---|---|---|---|
+  | bun, default markers | 420,819 | 133 / 154% | 4,266,479 | 27,693 | 116 / 74% | 2,001,924 |
+  | bun, 4 markers | 787,399 | 103 / 66% | 1,496,702 | 37,357 | 100 / 24% | 723,300 |
+  | bun, 2 markers | 1,153,717 | 86 / 24% | 422,351 | 42,435 | 96 / 7% | 217,290 |
+  | **bun, 1 marker** | **1,728,558** | 97 / 3% | 202 | **48,442** | 99 / 1% | 217 |
+  | bun-aot, default | 1,241,185 | 77 / 24% | 2,604 | 51,276 | 92 / 8% | 1,318 |
+  | bun-aot, 1 marker | 1,273,387 | 76 / 24% | 7 | 51,324 | 92 / 8% | 162 |
+
+  - One marker makes bun JIT **4.1x faster on BYOB** and 1.75x on read() loop fresh. It's then faster than bun-aot
+    on BYOB (1.39x) and close on fresh (0.94x). Each extra marker costs more.
+  - **The collections** (`BUN_JSC_logGC=1`, BYOB, warmup + 5 rounds = 6 M chunks): 97,146 eden + 414 full, one
+    per ~61 chunks (~4 MB of 64 KiB buffers), with either marker setting. Under logging a cycle averaged 0.44 ms
+    with the default markers and 0.15 ms with one. The live set is tiny, so each eden collection is ~0.1 ms of work,
+    and waking 7 helpers and waiting for them costs more than the work: that's the 4 M context switches and the
+    kernel time (`__psynch_cvsignal`/`cvwait`, spinning with `syscall_thread_switch`).
+  - bun sets `largeHeapSize` to 8 MiB "to engage eden sooner" (`ZigGlobalObject.cpp`), which makes collections
+    this frequent; JSC sizes the marker pool by core count. Together they hurt most on a many-core machine with an
+    allocating, small-live-set workload.
+  - **bun-aot isn't affected:** the marker setting barely changes it (2,604 → 7 context switches, same
+    throughput). Not explained why its default run doesn't fan out to helpers; `logGC` can't run on a compiled
+    executable.
+  - **Docker, probably:** fewer CPUs in the VM, so fewer markers. 2-4 markers natively give 0.79-1.15 M/s on BYOB,
+    around Docker's 0.56 M/s. Not checked (the VM's CPU count isn't in env.txt).
+  - **For the benchmark:** the bun row stays bun as shipped, since that's what users run. This is a finding about
+    bun's defaults on many-core macOS, worth reporting to bun with these numbers.
 - **Conclusion:** on both architectures, queueing tee's microtask without a promise makes Node's JavaScript tee
   slower on V8, not faster. The throwaway promise isn't where the gap to bun comes from. The gap is about 100 ns per
   chunk on arm64. Next: a CPU profile of lo against bun on this scenario on arm64.

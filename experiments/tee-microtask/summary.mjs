@@ -5,8 +5,8 @@
 import { readFileSync } from 'node:fs'
 // every label run.sh (and the harness) prints, longest first, so "lo pwr" isn't read as "lo" and "node+mi node26"
 // (which overflows the 13-character label column) isn't cut short
-const LABELS = ['node+mi node26', 'node+bm node26', 'node node26', 'bun node26', 'lo qm-v8', 'lo pwr', 'lo v8p',
-  'lo qm', 'lo+bm', 'lo+mi', 'bun-aot', 'bun-ts', 'node+mi', 'node+bm', 'node', 'bun', 'lo']
+const LABELS = ['node+mi node26 t1', 'node node26 t1', 'node+mi node26', 'node+bm node26', 'node node26', 'bun node26', 'lo qm-v8', 'lo pwr', 'lo v8p',
+  'lo qm', 'lo+bm', 'lo+mi', 'bun-aot', 'bun-ts', 'bun m1', 'node+mi', 'node+bm', 'node', 'bun', 'lo']
 const passes = [] // passes[i][scenario][label] = rate
 const unit = {}
 for (const line of readFileSync(process.argv[2], 'utf8').split('\n')) {
@@ -31,16 +31,18 @@ for (const s of scenarios) {
     if (v.length) console.log(`  ${l.padEnd(15)} ${String(median(v)).padStart(9)}   (${Math.min(...v)} - ${Math.max(...v)})`)
   }
   // allocator pairs on the macOS native run: each runtime on mimalloc against itself on the system malloc
-  const pairs = [...variants.map(v => [v, 'lo']), ['lo+mi', 'lo'], ['node+mi node26', 'node node26'], ['lo+mi', 'bun-aot'],
+  const pairs = [...variants.map(v => [v, 'lo']), ['lo+mi', 'lo'], ['node+mi node26', 'node node26'],
+    ['bun m1', 'bun'], ['bun m1', 'bun-aot'], ['node node26 t1', 'node node26'], ['node+mi node26 t1', 'node+mi node26'], ['lo', 'bun m1'], ['lo+mi', 'bun-aot'],
     ['lo', 'node+mi node26'], ['lo', 'node node26'], ['lo', 'bun'], ['lo', 'bun-aot']]
   for (const [a, b] of pairs) {
     const r = passes.filter(p => p[s]?.[a] && p[s]?.[b]).map(p => p[s][a] / p[s][b])
     if (!r.length) continue
     console.log(`  ${(a + ' / ' + b).padEnd(24)} ${r.map(x => x.toFixed(3)).join(' ')}   (${median(r).toFixed(3)})`)
-    if (b === 'lo' || (a === 'node+mi node26' && b === 'node node26')) overview.push([s, a, median(r), Math.min(...r), Math.max(...r)])
+    if (b === 'lo' || (a === 'node+mi node26' && b === 'node node26') || (a === 'bun m1' && b === 'bun') ||
+      (a.endsWith(' t1') && b === a.slice(0, -3))) overview.push([s, a, median(r), Math.min(...r), Math.max(...r)])
   }
 }
 if (overview.length) {
-  console.log('\nvariants against their base (lo; node node26 for node+mi node26), all scenarios: median of per-pass ratios (min - max)')
+  console.log('\nvariants against their base (lo; node node26 for node+mi node26; bun for bun m1; node26 for its t1), all scenarios: median of per-pass ratios (min - max)')
   for (const [s, a, m, lo, hi] of overview) console.log(`  ${a.padEnd(15)} ${s.padEnd(36)} ${m.toFixed(3)}  (${lo.toFixed(3)} - ${hi.toFixed(3)})`)
 }
