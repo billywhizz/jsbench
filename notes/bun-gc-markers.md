@@ -16,9 +16,10 @@ Found in the [Web Streams benchmark](../webstreams/README.md) on an Apple M3 Max
    little survives each, so marking is a fraction of a millisecond of work, and handing it to 7 helper threads and
    waiting for them costs more than doing it on one. bun starts eden collections early (`largeHeapSize` 8 MiB),
    and JavaScriptCore sizes the marker pool by core count.
-4. **bun's AOT executables (`bun compile`) aren't affected,** for reasons not established. node (V8) sizes its
-   parallel young-generation work by the amount of work, so it shouldn't have this failure mode (from V8's source;
-   being measured).
+4. **bun's AOT executables (`bun compile`) aren't affected,** for reasons not established.
+5. **node (V8) has a milder form.** V8 sizes its parallel young-generation work by the amount of work, so it doesn't
+   collapse the way bun does, but one V8 worker thread instead of node's default 4 still makes it 1.12-1.17x faster
+   on the rows that allocate fresh buffers.
 
 ## The symptom
 
@@ -87,7 +88,7 @@ This should hit any workload that allocates quickly with little surviving data (
 short-lived buffers) on a machine with many cores. That's an inference: only this benchmark on this Mac was
 measured.
 
-## How V8 avoids it (from source; node is being measured)
+## How V8 compares (from source, then measured)
 
 V8's young-generation collector sizes its parallelism by work (`src/heap/scavenger.cc`, V8 15.x as in lo's tree;
 node 26 uses V8 14.6, not checked):
@@ -97,8 +98,21 @@ node 26 uses V8 14.6, not checked):
   chunks and the sizes of the work lists.
 
 node's kernel time on these rows (18-29%) fell to 3-4% when mimalloc replaced macOS's malloc, so it came from the
-allocator, not from GC handoffs. A full run with node limited to one V8 worker thread (`--v8-pool-size=1`) is set up
-to check (PREDICTIONS P5).
+allocator, not from GC handoffs.
+
+**But node pays a smaller version of the cost.** In a full run (`2026-12-23-025133-tee-microtask`, 5 passes,
+PREDICTIONS P5), node limited to one V8 worker thread (`--v8-pool-size=1`, against the default 4) was:
+- 1.12-1.17x faster on the three fresh rows (every pass ≥ 1.10), with CPU down from ~205% to 124-141%
+- unchanged on the other rows (0.95-1.04)
+- larger in memory on the fresh rows (412-533 MiB against 356-401)
+
+So V8's work-based sizing avoids bun's collapse (bun: 1.6-3.2x), but background GC threads still cost node
+11-15% of throughput here. Which work is responsible isn't established; idle fan-out is unlikely given the sizing
+above, so the candidates are concurrent marking or other background GC work competing with the main thread.
+
+**Totals with the fewer-thread variants** (`score.mjs`, 11 rows, best pass): per core, bun JIT with one marker
+scores 942, level with lo (943) and above bun-aot (900), against 598 with the default; node with one worker scores
+828, against 725.
 
 ## Not explained yet
 

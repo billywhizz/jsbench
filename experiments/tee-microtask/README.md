@@ -428,6 +428,23 @@ otherwise it copies each profiled binary into `~/.debug`, ~355 MB for `bun-profi
     around Docker's 0.56 M/s. Not checked (the VM's CPU count isn't in env.txt).
   - **For the benchmark:** the bun row stays bun as shipped, since that's what users run. This is a finding about
     bun's defaults on many-core macOS, worth reporting to bun with these numbers.
+- **2026-12-23, full native run with fewer GC threads** (`results/Mac-native-arm64/2026-12-23-025133-tee-microtask/`,
+  9 configurations, 1,000,000 chunks, 5 passes; PREDICTIONS P5): `bun m1` = `BUN_JSC_numberOfGCMarkers=1`,
+  `n26-t1` = node with `--v8-pool-size=1`.
+  - bun m1 / bun: shared rows 1.01-1.03, bytes: default 2.49, BYOB 3.24, fresh rows 1.59-1.72.
+  - node t1 / node26: shared and byte rows 0.95-1.04, **fresh rows 1.12-1.17**; CPU on the allocating rows down
+    (fresh ~205% → 124-141% in pass 1). More memory on the fresh rows (412-533 MiB against 356-401).
+  - Totals (`score.mjs`, 11 rows):
+
+    | | lo | lo+mi | lo v8p | node26 | n26-sys | n26-t1 | bun | bun m1 | bun-aot |
+    |---|---|---|---|---|---|---|---|---|---|
+    | throughput, best pass | 965 | 946 | 967 | 869 | 878 | 909 | 712 | 912 | 874 |
+    | throughput, median | 938 | 932 | 936 | 875 | 871 | 898 | 717 | 912 | 878 |
+    | per core, best pass | 943 | 943 | 947 | 728 | 725 | 828 | 598 | 942 | 900 |
+    | per core, median | 921 | 931 | 920 | 726 | 717 | 823 | 600 | 942 | 908 |
+
+  - With one GC marker, bun JIT goes from last to level with lo per core, and ahead of bun-aot everywhere but the
+    fresh rows. node gains 100 points per core with one worker thread.
 - **Conclusion:** on both architectures, queueing tee's microtask without a promise makes Node's JavaScript tee
   slower on V8, not faster. The throwaway promise isn't where the gap to bun comes from. The gap is about 100 ns per
   chunk on arm64. Next: a CPU profile of lo against bun on this scenario on arm64.

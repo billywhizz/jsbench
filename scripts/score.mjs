@@ -149,7 +149,7 @@ const picked = {}
 // scores[table][config] = [{ score, scenario }]
 const lowest = { throughput: {}, per_core: {} }
 function score_table (key, value_of) {
-  const rows = [] // scores per config, one entry per scenario shown
+  const rows = [] // per scenario shown: { scores (rounded, as printed), ratios (value / best, unrounded) } per config
   for (const [sc, label] of SCEN) {
     const values = CFGS.map(([c]) => {
       const r = runs[sc]?.[c]
@@ -161,26 +161,29 @@ function score_table (key, value_of) {
     ;(picked[key] ??= {})[sc] = values
     const scores = row(label, values, true, v => fmt_rate(v, sc))
     if (!scores) continue
-    rows.push(scores)
+    const best = Math.max(...values.filter(v => v !== null))
+    rows.push({ scores, ratios: values.map(v => v === null ? null : v / best) })
     scores.forEach((s, i) => { if (s !== null) (lowest[key][CFGS[i][0]] ??= []).push({ score: s, scenario: label }) })
   }
   totals(rows)
 }
 
-// total score per config, and the totals scaled to the best = 100, over the scenarios every config in the table ran (so the sums compare: a
-// scenario only some runtimes have, like Response on an older log, is left out)
+// per config, over the scenarios every config in the table ran (so they compare: a scenario only some runtimes have,
+// like Response on an older log, is left out): the total of the printed scores, and the geometric mean of the
+// unrounded ratios to each row's best, as a percentage. The geometric mean is the usual average for ratios: a 2x win
+// and a 2x loss cancel, and no single row's scale dominates.
 function totals (rows) {
-  const common = rows.filter(scores => scores.every(s => s !== null))
+  const common = rows.filter(r => r.scores.every(s => s !== null))
   if (!common.length) return
-  const sums = CFGS.map((_, i) => common.reduce((a, scores) => a + scores[i], 0))
+  const sums = CFGS.map((_, i) => common.reduce((a, r) => a + r.scores[i], 0))
   const skipped = rows.length - common.length
   emit(DIM + ''.padEnd(NAME_W) + '─'.repeat(COL_W * CFGS.length) + RESET)
   emit(`total`.padEnd(NAME_W) + sums.map(s => BOLD + String(s).padStart(COL_W) + RESET).join('') +
     `   ${DIM}${common.length} scenarios${skipped ? ` (${skipped} not run by every configuration left out)` : ''}${RESET}`)
-  // the totals scaled like the rows above: the best total = 100
-  const scaled = sums.map(s => Math.round(s / Math.max(...sums) * 100))
-  emit(`score`.padEnd(NAME_W) + scaled.map((v, i) => colour(v, sums[i] === Math.max(...sums)) + String(v).padStart(COL_W) + RESET).join('') +
-    `   ${DIM}total, best = 100${RESET}`)
+  const geo = CFGS.map((_, i) => Math.exp(common.reduce((a, r) => a + Math.log(r.ratios[i]), 0) / common.length) * 100)
+  const top = Math.max(...geo)
+  emit(`geomean`.padEnd(NAME_W) + geo.map(g => colour(Math.round(g), g === top) + g.toFixed(1).padStart(COL_W) + RESET).join('') +
+    `   ${DIM}geometric mean of % of best${RESET}`)
 }
 
 const pick = median_mode ? 'median' : 'best'

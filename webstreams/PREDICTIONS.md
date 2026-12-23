@@ -137,7 +137,21 @@ and before any full run with `bun-m1` and `node26-t1`. The question is the user'
      that isn't on the main thread's critical path.
 - **If 3 fails low** (node t1 slower), node's background threads do work the main thread would otherwise wait for.
   **If 4 fails** (CPU unchanged), the extra CPU isn't on V8's worker threads.
-- **Status:** not tested.
+- **Status: 1, 2 and 4 hold; 3 fails on the high side (2026-12-23,
+  `results/Mac-native-arm64/2026-12-23-025133-tee-microtask/`, 1,000,000 chunks, 5 passes, medians of per-pass
+  ratios).**
+  1. bun m1 / bun: shared rows 1.013-1.034; bytes: default 2.485, BYOB 3.241, fresh rows 1.592-1.721. Holds.
+  2. Per-core totals (`score.mjs`, best pass / median pass): bun m1 942 / 942, bun-aot 900 / 908. Holds. bun m1 is
+     level with lo at the top per core (lo 943 / 921, lo+mi 943 / 931), where bun was last (598 / 600).
+  3. node t1 / node26: 0.954-1.039 on the shared and byte rows, but **1.119-1.170 on the fresh rows** (every pass
+     ≥ 1.100). One V8 worker makes node faster there, not the same: node's default 4 workers cost it 11-15% of
+     throughput. Fails high. Why is open: V8 sizes parallel scavenging by work, so the candidates are concurrent
+     marking or other background GC work competing with the main thread (cache, memory bandwidth) rather than
+     idle fan-out. node t1 also reports more memory on the fresh rows (412-533 MiB against 356-401).
+  4. node t1's per-core scores (best pass): bytes: default 39 → 52, fresh rows 33-38 → 56-75. Holds (+33% to
+     +103%).
+  - Next: node with `--single-threaded-gc` (no background GC at all) against `--v8-pool-size=1`, and lo with one V8
+    worker thread (`v8_threads: 1`, a runtime build).
 
 ## Observations without a prediction (from the 2026-12-19 runs; candidates for future predictions)
 
