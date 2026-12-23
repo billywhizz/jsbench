@@ -1,0 +1,19 @@
+bun-aot h32  read() loop, fresh                   58310 MiB/s     1072 ns usr  97% sys   3% rss   23.6 MiB
+        6.43 real         6.24 user         0.19 sys
+           126894080  maximum resident set size
+                   0  average shared memory size
+                   0  average unshared data size
+                   0  average unshared stack size
+                9052  page reclaims
+                  45  page faults
+                   0  swaps
+                   0  block input operations
+                   0  block output operations
+                   0  messages sent
+                   0  messages received
+                   0  signals received
+                   0  voluntary context switches
+                 662  involuntary context switches
+         83064438259  instructions retired
+         26113195473  cycles elapsed
+           112263888  peak memory footprint

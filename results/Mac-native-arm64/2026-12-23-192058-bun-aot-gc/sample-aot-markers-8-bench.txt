@@ -1,0 +1,1 @@
+bun-aot m8   bytes: BYOB reader                 1198532 chunks/s    834 ns usr  74% sys  23% rss    5.3 MiB

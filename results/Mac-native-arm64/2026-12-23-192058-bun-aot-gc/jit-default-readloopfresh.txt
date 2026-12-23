@@ -1,0 +1,19 @@
+bun          read() loop, fresh                   27465 MiB/s     2276 ns usr 116% sys  76% rss   29.4 MiB
+       13.69 real        15.85 user        10.31 sys
+            46907392  maximum resident set size
+                   0  average shared memory size
+                   0  average unshared data size
+                   0  average unshared stack size
+                4161  page reclaims
+                  55  page faults
+                   0  swaps
+                   0  block input operations
+                   0  block output operations
+                   0  messages sent
+                   0  messages received
+                   0  signals received
+                   0  voluntary context switches
+             2025457  involuntary context switches
+        126951765356  instructions retired
+         87643982703  cycles elapsed
+            31212144  peak memory footprint

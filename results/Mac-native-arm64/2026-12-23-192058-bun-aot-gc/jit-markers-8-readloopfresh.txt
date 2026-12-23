@@ -1,0 +1,19 @@
+bun m8       read() loop, fresh                   23619 MiB/s     2646 ns usr 118% sys 106% rss   29.4 MiB
+       15.92 real        18.89 user        16.87 sys
+            47235072  maximum resident set size
+                   0  average shared memory size
+                   0  average unshared data size
+                   0  average unshared stack size
+                4181  page reclaims
+                  56  page faults
+                   0  swaps
+                   0  block input operations
+                   0  block output operations
+                   0  messages sent
+                   0  messages received
+                   0  signals received
+                   0  voluntary context switches
+             2820732  involuntary context switches
+        140767612394  instructions retired
+        117102487598  cycles elapsed
+            31425160  peak memory footprint

@@ -1,0 +1,19 @@
+bun h32      read() loop, fresh                   40931 MiB/s     1527 ns usr 105% sys  29% rss   53.5 MiB
+        9.27 real         9.71 user         2.65 sys
+           129581056  maximum resident set size
+                   0  average shared memory size
+                   0  average unshared data size
+                   0  average unshared stack size
+                9202  page reclaims
+                  55  page faults
+                   0  swaps
+                   0  block input operations
+                   0  block output operations
+                   0  messages sent
+                   0  messages received
+                   0  signals received
+                   0  voluntary context switches
+              490140  involuntary context switches
+         90631891696  instructions retired
+         45255171932  cycles elapsed
+           111198904  peak memory footprint

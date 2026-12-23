@@ -1,0 +1,19 @@
+bun-aot m1   bytes: BYOB reader                 1283269 chunks/s    779 ns usr  76% sys  24% rss    5.0 MiB
+        4.67 real         3.57 user         1.09 sys
+            16318464  maximum resident set size
+                   0  average shared memory size
+                   0  average unshared data size
+                   0  average unshared stack size
+                2296  page reclaims
+                  50  page faults
+                   0  swaps
+                   0  block input operations
+                   0  block output operations
+                   0  messages sent
+                   0  messages received
+                   0  signals received
+                   0  voluntary context switches
+                   8  involuntary context switches
+         78779727171  instructions retired
+         18959874833  cycles elapsed
+             8667592  peak memory footprint
