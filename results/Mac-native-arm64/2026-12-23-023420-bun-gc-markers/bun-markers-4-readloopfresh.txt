@@ -1,0 +1,19 @@
+bun m4       read() loop, fresh                   37357 MiB/s     1673 ns usr 100% sys  24% rss   29.6 MiB
+       10.04 real        10.08 user         2.44 sys
+            47202304  maximum resident set size
+                   0  average shared memory size
+                   0  average unshared data size
+                   0  average unshared stack size
+                4176  page reclaims
+                  56  page faults
+                   0  swaps
+                   0  block input operations
+                   0  block output operations
+                   0  messages sent
+                   0  messages received
+                   0  signals received
+                   0  voluntary context switches
+              723300  involuntary context switches
+        102468554332  instructions retired
+         43645017822  cycles elapsed
+            31523464  peak memory footprint
